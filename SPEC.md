@@ -127,8 +127,9 @@ expense
 ```
 
 Categories: `food_provisions`, `beverages`, `fuel`, `port_marina`, `activities`,
+`guest_supplies`, `laundry_cleaning`,
 `maintenance_parts`, `crew`, `other` (labels: Food & provisions, Beverages, Fuel, Port & marina fees,
-Activities, Maintenance & parts, Crew, Other).
+Activities, Guest supplies & decor, Laundry & cleaning, Maintenance & parts, Crew, Other).
 
 Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the FX API supports.
 

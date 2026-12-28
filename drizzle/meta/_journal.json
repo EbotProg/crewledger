@@ -15,6 +15,13 @@
       "when": 1798458503687,
       "tag": "0001_cloudy_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798470267817,
+      "tag": "0002_mushy_dust",
+      "breakpoints": true
     }
   ]
 }

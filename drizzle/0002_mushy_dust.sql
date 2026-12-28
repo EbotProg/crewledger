@@ -1,0 +1,2 @@
+ALTER TYPE "public"."expense_category" ADD VALUE 'guest_supplies' BEFORE 'maintenance_parts';--> statement-breakpoint
+ALTER TYPE "public"."expense_category" ADD VALUE 'laundry_cleaning' BEFORE 'maintenance_parts';

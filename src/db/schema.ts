@@ -32,6 +32,8 @@ export const expenseCategoryEnum = pgEnum("expense_category", [
   "fuel",
   "port_marina",
   "activities",
+  "guest_supplies",
+  "laundry_cleaning",
   "maintenance_parts",
   "crew",
   "other",

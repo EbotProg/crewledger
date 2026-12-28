@@ -11,6 +11,8 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   fuel: "Fuel",
   port_marina: "Port & marina fees",
   activities: "Activities",
+  guest_supplies: "Guest supplies & decor",
+  laundry_cleaning: "Laundry & cleaning",
   maintenance_parts: "Maintenance & parts",
   crew: "Crew",
   other: "Other",
