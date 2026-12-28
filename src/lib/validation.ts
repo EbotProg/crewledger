@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import { COMMON_CURRENCIES } from "@/lib/currencies";
+import {
+  CATEGORY_LABELS,
+  type ExpenseCategory,
+  NO_CHARTER,
+} from "@/lib/expense-options";
+import { parseAmount } from "@/lib/money";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -28,6 +34,29 @@ export const vesselSchema = z.object({
   baseCurrency: z.enum(COMMON_CURRENCIES, "Choose a currency."),
 });
 export type VesselValues = z.infer<typeof vesselSchema>;
+
+const categories = Object.keys(CATEGORY_LABELS) as ExpenseCategory[];
+
+export const expenseSchema = z
+  .object({
+    amount: z.string().min(1, "Enter the amount."),
+    currency: z.string().regex(/^[A-Z]{3}$/, "Choose a currency."),
+    spentOn: z.iso.date("Enter the date on the receipt.").refine(
+      // One day of slack: crew can be in a time zone ahead of the server.
+      (date) => Date.parse(date) <= Date.now() + 24 * 60 * 60 * 1000,
+      "The date is in the future.",
+    ),
+    category: z.enum(categories, "Choose a category."),
+    charterId: z.union([z.uuid(), z.literal(NO_CHARTER)], "Choose a charter."),
+    merchant: z.string().trim().max(120, "Use at most 120 characters."),
+    note: z.string().trim().max(1000, "Use at most 1000 characters."),
+  })
+  .refine(
+    ({ amount, currency }) =>
+      !/^[A-Z]{3}$/.test(currency) || parseAmount(amount, currency) !== null,
+    { path: ["amount"], message: "Enter a valid amount, like 1500.00." },
+  );
+export type ExpenseValues = z.infer<typeof expenseSchema>;
 
 /** What a Server Action returns when it does not redirect. */
 export type ActionError = { error: string };

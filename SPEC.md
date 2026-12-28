@@ -159,6 +159,7 @@ App (signed in):
 - `/app/expenses/new` mobile-first form: photo (camera on phone), amount, currency, date (default today), category, charter (default: active charter), merchant, note
 - `/app/expenses` list with filters (month, status, charter); crew see own, captain sees all
 - `/app/expenses/[id]` detail with receipt image, status, review info
+- `/app/expenses/[id]/edit` same form as new; own expense, only while pending
 - `/app/approvals` captain: pending expenses, receipt thumbnail, approve / reject (reason dialog)
 - `/app/charters`, `/app/charters/new`, `/app/charters/[id]` summary + expense table + "Export CSV"
 - `/app/reports` month picker + "Export CSV"

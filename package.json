@@ -15,9 +15,11 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.37",
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^3.0.1",
     "better-auth": "^1.7.32",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",

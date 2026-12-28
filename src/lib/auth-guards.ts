@@ -30,6 +30,14 @@ export const getMember = cache(async (userId: string) => {
   return member ?? null;
 });
 
+/** The signed-in member, or null. For route handlers, which must not redirect. */
+export async function getCurrentMember() {
+  const user = await getUser();
+  return user && (await getMember(user.id));
+}
+
+export type Member = NonNullable<Awaited<ReturnType<typeof getMember>>>;
+
 /** Sends signed-out visitors to the login page. */
 export async function requireUser() {
   const user = await getUser();

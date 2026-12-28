@@ -9,7 +9,7 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 
 ## Checklist
 - [x] Export from Lovable to GitHub, copy into `/lovable-export`
-- [ ] Copy the theme (colors, fonts) into the Next.js config — landing palette done, app palette still to do. Tailwind v4 has no `tailwind.config`: the theme is in `src/styles.css` → `src/app/globals.css`
+- [x] Copy the theme (colors, fonts) into the Next.js config — landing and app palettes done. Tailwind v4 has no `tailwind.config`: the theme is in `src/styles.css` → `src/app/globals.css`
 - [ ] Copy `src/components/ui/*` (shadcn) — skip any the Next.js app already has (landing page needs only `button`, already there)
 - [ ] Copy app components into `src/components` — landing page done
 - [ ] Map each route to an `app/` folder (table below) — landing page done
@@ -25,7 +25,7 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 |---|---|---|---|
 | `/` | `src/app/(marketing)/page.tsx` | server (static) | Done 2026-12-28 |
 | `/app` | `src/app/app/page.tsx` | server | |
-| `/app/expenses/new` | `src/app/app/expenses/new/page.tsx` | client form | |
+| `/app/expenses/new` | `src/app/app/expenses/new/page.tsx` | server page, client form | Done 2026-12-28 |
 | | | | |
 
 ## Step log
@@ -48,12 +48,24 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 2. Used the Lovable logo above the login and signup forms.
 3. Added `.theme-landing` to the currency dropdown as well, because it renders outside the page wrapper.
 
+### Log expense form (2026-12-28)
+1. Copied the `:root` palette (navy, sand, teal) into `src/app/globals.css`. It is now the default for `/app`; `.theme-landing` still overrides it on the public pages.
+2. Split `src/routes/app.expenses.new.tsx`: a server page loads charters and currencies, and `src/components/expense-form.tsx` (`"use client"`) holds the form. Markup and classes kept.
+3. Put the signed-in header in a route group, `src/app/app/(shell)`, so this page can stay full screen as designed.
+4. Replaced `useState` fields with React Hook Form + zod, and added error messages.
+5. Replaced mock charters, currencies and categories with real data, and the mock "≈ €1,742.10" line with a live rate (`src/components/conversion-line.tsx`).
+6. Replaced the "Demo only" toast with a real save: photo to Vercel Blob, then a Server Action, then the expense's page. The upload starts as soon as the photo is chosen, so saving is quick.
+7. The expense list, detail page and dashboard are not Lovable screens yet: they are plain and ready to be restyled.
+
 ## Problems hit and fixes
 | Step | Problem | Fix | Time lost |
 |---|---|---|---|
 | Theme | Lovable's `:root` colors would have restyled the `/app`, login and signup pages | Ported only the `.theme-landing` scope | |
 | Buttons | The app's shadcn Button is a newer, smaller style (32 px instead of 36 px, no shadow, transparent border) | Size, gap, shadow, hover and `border-0` set on the landing buttons; shared Button unchanged | |
 | Metadata | Canonical and `og:url` came out as `/`: Next.js does not fall back to the Vercel URL for them | `metadataBase` reads `NEXT_PUBLIC_APP_URL`; it must be set in Vercel (checked with `https://yacht.ebotprog.ink`) | |
+| Expense form | The design says "or choose one from your phone", but `capture` on the file input opens only the camera | Split into two inputs: the large area opens the camera, the text link opens the photo library | |
+| Expense form | Vercel limits request bodies to 4.5 MB; receipts may be 8 MB | The browser uploads straight to Vercel Blob with a short-lived token, after shrinking large photos | |
+| Expense form | shadcn's Select ignores a plain `h-16` | Used `data-[size=default]:h-16` | |
 | Theme | The two apps calculate corner sizes differently | Left as is: corners differ by under 3 px inside the small mock-ups | |
 
 ## Time per step
