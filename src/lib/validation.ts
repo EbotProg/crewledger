@@ -3,6 +3,8 @@ import { z } from "zod";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
 import {
   CATEGORY_LABELS,
+  type Department,
+  DEPARTMENT_LABELS,
   type ExpenseCategory,
   NO_CHARTER,
 } from "@/lib/expense-options";
@@ -28,6 +30,13 @@ export const signupSchema = z.object({
     .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters.`),
 });
 export type SignupValues = z.infer<typeof signupSchema>;
+
+const departments = Object.keys(DEPARTMENT_LABELS) as Department[];
+
+export const crewSchema = signupSchema.extend({
+  department: z.enum(departments, "Choose a department."),
+});
+export type CrewValues = z.infer<typeof crewSchema>;
 
 export const vesselSchema = z.object({
   name: z.string().trim().min(1, "Enter the vessel's name.").max(100),
@@ -71,6 +80,15 @@ export const expenseSchema = z
     { path: ["amount"], message: "Enter a valid amount, like 1500.00." },
   );
 export type ExpenseValues = z.infer<typeof expenseSchema>;
+
+export const rejectionSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Enter a reason.")
+    .max(500, "Use at most 500 characters."),
+});
+export type RejectionValues = z.infer<typeof rejectionSchema>;
 
 /** What a Server Action returns when it does not redirect. */
 export type ActionError = { error: string };

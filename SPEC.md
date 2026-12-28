@@ -211,4 +211,7 @@ NEXT_PUBLIC_APP_URL=
 
 ## 14. Ideas parking lot (add here, don't build)
 
--
+- Crew change their own password (today they keep the captain's temporary one)
+- Remove a crew member, or change their department
+- Edit a charter's name, dates or APA budget
+- Limit repeated login attempts

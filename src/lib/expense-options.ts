@@ -22,10 +22,9 @@ export const STATUS_LABELS: Record<ExpenseStatus, string> = {
   rejected: "Rejected",
 };
 
-export const DEPARTMENT_LABELS: Record<
-  (typeof membership.$inferSelect)["department"],
-  string
-> = {
+export type Department = (typeof membership.$inferSelect)["department"];
+
+export const DEPARTMENT_LABELS: Record<Department, string> = {
   bridge: "Bridge",
   interior: "Interior",
   galley: "Galley",

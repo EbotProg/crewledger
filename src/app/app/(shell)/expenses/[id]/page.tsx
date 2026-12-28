@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DeleteExpenseButton } from "@/components/delete-expense-button";
+import { ReviewButtons } from "@/components/review-buttons";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
@@ -114,6 +115,13 @@ export default async function ExpensePage({
           )}
         </dl>
       </div>
+
+      {expense.status === "pending" && member.role === "captain" && (
+        <ReviewButtons
+          id={expense.id}
+          amountBaseMinor={expense.amountBaseMinor}
+        />
+      )}
 
       {canChange && (
         <div className="flex flex-col gap-3">

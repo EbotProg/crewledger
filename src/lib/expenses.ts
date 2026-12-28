@@ -1,5 +1,5 @@
 import { addMonths, format, parseISO } from "date-fns";
-import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -92,6 +92,29 @@ export async function listMyRecentExpenses(member: Member) {
     )
     .orderBy(desc(expense.createdAt))
     .limit(5);
+}
+
+/** Everything on the vessel waiting for the captain, oldest first. */
+export async function listPendingExpenses(captain: Member) {
+  return db
+    .select({
+      ...listColumns,
+      note: expense.note,
+      receiptUrl: expense.receiptUrl,
+      department: membership.department,
+      charterName: charter.name,
+    })
+    .from(expense)
+    .innerJoin(user, eq(user.id, expense.createdById))
+    .leftJoin(membership, eq(membership.userId, expense.createdById))
+    .leftJoin(charter, eq(charter.id, expense.charterId))
+    .where(
+      and(
+        eq(expense.vesselId, captain.vesselId),
+        eq(expense.status, "pending"),
+      ),
+    )
+    .orderBy(asc(expense.createdAt));
 }
 
 /** Months that have expenses, newest first, as yyyy-MM. */

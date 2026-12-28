@@ -3,32 +3,41 @@ import Link from "next/link";
 import { LogoutButton } from "@/components/logout-button";
 import { requireMember } from "@/lib/auth-guards";
 
+const crewLinks = [
+  { href: "/app", label: "Home" },
+  { href: "/app/expenses", label: "Expenses" },
+];
+const captainLinks = [
+  ...crewLinks,
+  { href: "/app/approvals", label: "Approvals" },
+  { href: "/app/charters", label: "Charters" },
+  { href: "/app/crew", label: "Crew" },
+];
+
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const member = await requireMember();
+  const links = member.role === "captain" ? captainLinks : crewLinks;
 
   return (
     <>
       <header className="border-b">
-        <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-2 px-4">
-          <Link href="/app" className="truncate font-semibold">
-            {member.vesselName}
-          </Link>
-          <nav aria-label="Main" className="ml-auto flex items-center text-sm">
-            <Link
-              href="/app/expenses"
-              className="flex h-11 items-center px-2 font-medium sm:px-3"
-            >
-              Expenses
+        <div className="mx-auto w-full max-w-4xl px-4">
+          <div className="flex h-14 items-center justify-between gap-4">
+            <Link href="/app" className="truncate font-semibold">
+              {member.vesselName}
             </Link>
-            {member.role === "captain" && (
-              <Link
-                href="/app/charters"
-                className="flex h-11 items-center px-2 font-medium sm:px-3"
-              >
-                Charters
-              </Link>
-            )}
             <LogoutButton />
+          </div>
+          <nav aria-label="Main" className="-mx-2 flex overflow-x-auto text-sm">
+            {links.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex h-11 shrink-0 items-center px-2 font-medium sm:px-3"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
         </div>
       </header>
