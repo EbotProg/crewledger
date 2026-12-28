@@ -1,5 +1,5 @@
 import { addMonths, format, parseISO } from "date-fns";
-import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -125,18 +125,4 @@ export async function getExpense(member: Member, id: string) {
     .leftJoin(reviewer, eq(reviewer.id, expense.reviewedById))
     .where(and(visibleTo(member), eq(expense.id, id)));
   return row ?? null;
-}
-
-export async function listCharters(member: Member) {
-  return db
-    .select({
-      id: charter.id,
-      name: charter.name,
-      startDate: charter.startDate,
-      endDate: charter.endDate,
-      status: charter.status,
-    })
-    .from(charter)
-    .where(eq(charter.vesselId, member.vesselId))
-    .orderBy(asc(charter.startDate));
 }

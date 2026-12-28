@@ -16,7 +16,7 @@ type TextFieldProps<T extends FieldValues> = {
   label: string;
 } & Pick<
   React.ComponentProps<"input">,
-  "type" | "autoComplete" | "placeholder"
+  "type" | "autoComplete" | "inputMode" | "placeholder"
 >;
 
 /** A labelled text input wired to React Hook Form, sized for touch. */

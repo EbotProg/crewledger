@@ -3,12 +3,13 @@ import { notFound, redirect } from "next/navigation";
 
 import { ExpenseForm } from "@/components/expense-form";
 import { requireMember } from "@/lib/auth-guards";
+import { listCharters } from "@/lib/charters";
 import {
   canChangeExpense,
   charterOption,
   NO_CHARTER,
 } from "@/lib/expense-options";
-import { getExpense, listCharters } from "@/lib/expenses";
+import { getExpense } from "@/lib/expenses";
 import { getCurrencies } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { toAmountInput } from "@/lib/money";

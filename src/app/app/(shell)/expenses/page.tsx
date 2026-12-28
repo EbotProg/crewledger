@@ -4,10 +4,10 @@ import Link from "next/link";
 import { ExpenseList } from "@/components/expense-list";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
+import { listCharters } from "@/lib/charters";
 import { NO_CHARTER, STATUS_LABELS } from "@/lib/expense-options";
 import {
   expenseFiltersSchema,
-  listCharters,
   listExpenseMonths,
   listExpenses,
 } from "@/lib/expenses";

@@ -52,3 +52,10 @@ export async function requireMember() {
   if (!member) redirect("/onboarding");
   return { ...member, userName: user.name };
 }
+
+/** Sends crew back to the dashboard. */
+export async function requireCaptain() {
+  const member = await requireMember();
+  if (member.role !== "captain") redirect("/app");
+  return member;
+}

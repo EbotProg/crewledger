@@ -35,6 +35,20 @@ export const vesselSchema = z.object({
 });
 export type VesselValues = z.infer<typeof vesselSchema>;
 
+export const charterSchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter a name.").max(100),
+    startDate: z.iso.date("Enter the first day."),
+    endDate: z.iso.date("Enter the last day."),
+    // The Server Action parses it, because decimals depend on the currency.
+    budget: z.string().min(1, "Enter the APA budget."),
+  })
+  .refine(({ startDate, endDate }) => endDate >= startDate, {
+    path: ["endDate"],
+    message: "The last day is before the first day.",
+  });
+export type CharterValues = z.infer<typeof charterSchema>;
+
 const categories = Object.keys(CATEGORY_LABELS) as ExpenseCategory[];
 
 export const expenseSchema = z
