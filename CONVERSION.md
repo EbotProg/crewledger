@@ -3,35 +3,58 @@
 Fill this in as you go. It becomes your reusable checklist and the "how I did it" part of your case study.
 
 ## Source
-- Lovable project:
-- Framework Lovable generated (React + Vite / TanStack Start / other):
-- Exported to: `/lovable-export` on (date):
+- Lovable project: https://lovable.dev/projects/09300e34-449a-5a1a-9dd1-1b8ae5bd0634
+- Framework Lovable generated (React + Vite / TanStack Start / other): TanStack Start (React 19, Vite 8, Tailwind v4)
+- Exported to: `/lovable-export` on (date): 2026-12-28 (git-ignored, reference only)
 
 ## Checklist
-- [ ] Export from Lovable to GitHub, copy into `/lovable-export`
-- [ ] Copy `tailwind.config` theme (colors, fonts) into the Next.js config
-- [ ] Copy `src/components/ui/*` (shadcn) — skip any the Next.js app already has
-- [ ] Copy app components into `src/components`
-- [ ] Map each route to an `app/` folder (table below)
-- [ ] Replace router `Link`/`useNavigate` with `next/link` / `useRouter` from `next/navigation`
-- [ ] Add `"use client"` to components using state, effects or event handlers
-- [ ] Replace `<img>` with `next/image` where it matters (landing page)
-- [ ] Replace mock data with real data (server components / server actions)
-- [ ] Add `metadata` per page, `sitemap.ts`, `robots.ts`, Open Graph image
-- [ ] `pnpm build` passes
+- [x] Export from Lovable to GitHub, copy into `/lovable-export`
+- [ ] Copy the theme (colors, fonts) into the Next.js config — landing palette done, app palette still to do. Tailwind v4 has no `tailwind.config`: the theme is in `src/styles.css` → `src/app/globals.css`
+- [ ] Copy `src/components/ui/*` (shadcn) — skip any the Next.js app already has (landing page needs only `button`, already there)
+- [ ] Copy app components into `src/components` — landing page done
+- [ ] Map each route to an `app/` folder (table below) — landing page done
+- [ ] Replace router `Link`/`useNavigate` with `next/link` / `useRouter` from `next/navigation` — landing page done
+- [ ] Add `"use client"` to components using state, effects or event handlers — landing page needs none
+- [ ] Replace `<img>` with `next/image` where it matters (landing page) — nothing to do: the page has no images, only markup and inline SVG
+- [ ] Replace mock data with real data (server components / server actions) — landing page keeps its sample figures, they are illustrations
+- [ ] Add `metadata` per page, `sitemap.ts`, `robots.ts`, Open Graph image — landing `metadata` done; the rest is M7
+- [x] `pnpm build` passes (landing page, 2026-12-28)
 
 ## Route map
 | Lovable route | Next.js path | Server or client | Notes |
 |---|---|---|---|
-| `/` | `src/app/(marketing)/page.tsx` | server | |
+| `/` | `src/app/(marketing)/page.tsx` | server (static) | Done 2026-12-28 |
 | `/app` | `src/app/app/page.tsx` | server | |
 | `/app/expenses/new` | `src/app/app/expenses/new/page.tsx` | client form | |
 | | | | |
 
+## Step log
+
+### Landing page (2026-12-28)
+1. Excluded `lovable-export` in `tsconfig.json` and `eslint.config.mjs`, so its files are not type-checked, linted or built.
+2. Copied `src/components/Logo.tsx` → `src/components/logo.tsx`, unchanged.
+3. Moved the illustrations (`HeroMock`, the three phone screens, `SpendChart`) from `src/routes/index.tsx` → `src/components/landing/mocks.tsx`, markup unchanged.
+4. Copied the figures they use from `src/lib/mock-data.ts` → `src/lib/landing-sample.ts`. Form options and the unused `budget` value were left out.
+5. Copied the page body and its text → `src/app/(marketing)/page.tsx`. It stays a Server Component and is prerendered as static HTML.
+6. Copied the `.theme-landing` palette into `src/app/globals.css`, with the tokens it depends on (`teal`, `deep-teal`, `gold`, `tint`, `ink`, `radius`). All values sit inside `.theme-landing`, so other pages keep their look.
+7. Replaced router `Link to` with `next/link` `href`. The mock targets became real ones: "Log in" → `/login`, "Start free" (×3) → `/signup`. Links to sections of the same page stay plain `<a href="#…">`.
+8. Replaced the route's `head()` with a `metadata` export: same title, description, Open Graph and Twitter values, plus canonical URL, `og:url` and site name.
+9. Added classes to the landing buttons to restore the exported size, gap, shadow and hover (see problems below).
+10. Did not copy: Google Fonts `<link>` (Inter already loads through `next/font`), React Query provider, toaster, Lovable error reporting, favicon.
+11. Checked: typecheck, lint and build pass. Compared all 225 elements with the original in a browser at 390 px and 1280 px: same positions and sizes, no console errors, links work.
+
+### Login, signup and vessel setup (2026-12-28)
+1. Not Lovable screens: they were built directly in the app. Wrapped them in `.theme-landing` so they match the landing page.
+2. Used the Lovable logo above the login and signup forms.
+3. Added `.theme-landing` to the currency dropdown as well, because it renders outside the page wrapper.
+
 ## Problems hit and fixes
 | Step | Problem | Fix | Time lost |
 |---|---|---|---|
-| | | | |
+| Theme | Lovable's `:root` colors would have restyled the `/app`, login and signup pages | Ported only the `.theme-landing` scope | |
+| Buttons | The app's shadcn Button is a newer, smaller style (32 px instead of 36 px, no shadow, transparent border) | Size, gap, shadow, hover and `border-0` set on the landing buttons; shared Button unchanged | |
+| Metadata | Canonical and `og:url` came out as `/`: Next.js does not fall back to the Vercel URL for them | `metadataBase` reads `NEXT_PUBLIC_APP_URL`; it must be set in Vercel (checked with `https://yacht.ebotprog.ink`) | |
+| Theme | The two apps calculate corner sizes differently | Left as is: corners differ by under 3 px inside the small mock-ups | |
 
 ## Time per step
 | Step | Minutes |
@@ -45,7 +68,7 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 ## Before/after test (landing page)
 | Test | Before (Lovable export) | After (Next.js) |
 |---|---|---|
-| `curl -s URL \| grep -c "<h1"` | | |
-| `curl -s -A "GPTBot" URL` shows page text? | | |
+| `curl -s URL \| grep -c "<h1"` | 1 (local dev server) | 1 (local production build) |
+| `curl -s -A "GPTBot" URL` shows page text? | Yes: TanStack Start also renders on the server (checked with a default user agent) | Yes |
 | PageSpeed mobile: SEO / LCP | | |
 | WhatsApp link preview (title, image) | | |
