@@ -14,13 +14,12 @@ import {
 import type { Member } from "@/lib/auth-guards";
 import { NO_CHARTER } from "@/lib/expense-options";
 
+/** A month as yyyy-MM. */
+export const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
 /** Unknown or malformed filters are ignored rather than shown as errors. */
 export const expenseFiltersSchema = z.object({
-  month: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-    .optional()
-    .catch(undefined),
+  month: monthSchema.optional().catch(undefined),
   status: z.enum(expenseStatusEnum.enumValues).optional().catch(undefined),
   charter: z
     .union([z.uuid(), z.literal(NO_CHARTER)])
@@ -39,7 +38,7 @@ function visibleTo(member: Member) {
   );
 }
 
-function inMonth(month: string) {
+export function inMonth(month: string) {
   const start = `${month}-01`;
   const end = format(addMonths(parseISO(start), 1), "yyyy-MM-dd");
   return and(gte(expense.spentOn, start), lt(expense.spentOn, end));

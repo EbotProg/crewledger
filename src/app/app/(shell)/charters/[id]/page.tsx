@@ -6,6 +6,7 @@ import { CharterStatusButton } from "@/components/charter-status-button";
 import { CharterSummary } from "@/components/charter-summary";
 import { ExpenseList } from "@/components/expense-list";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { requireCaptain } from "@/lib/auth-guards";
 import { getCharter } from "@/lib/charters";
 import { listExpenses } from "@/lib/expenses";
@@ -57,7 +58,12 @@ export default async function CharterPage({
       />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Expenses</h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">Expenses</h2>
+          <Button asChild variant="outline" className="h-11 px-4">
+            <a href={`/api/export/charter/${charter.id}`}>Export CSV</a>
+          </Button>
+        </div>
         {expenses.length > 0 ? (
           <ExpenseList
             expenses={expenses}

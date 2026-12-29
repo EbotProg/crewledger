@@ -3,14 +3,13 @@ import Link from "next/link";
 import { LogoutButton } from "@/components/logout-button";
 import { requireMember } from "@/lib/auth-guards";
 
-const crewLinks = [
-  { href: "/app", label: "Home" },
-  { href: "/app/expenses", label: "Expenses" },
-];
+// The vessel name above the menu links to the dashboard.
+const crewLinks = [{ href: "/app/expenses", label: "Expenses" }];
 const captainLinks = [
   ...crewLinks,
   { href: "/app/approvals", label: "Approvals" },
   { href: "/app/charters", label: "Charters" },
+  { href: "/app/reports", label: "Reports" },
   { href: "/app/crew", label: "Crew" },
 ];
 
