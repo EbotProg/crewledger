@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { CrewForm } from "@/components/crew-form";
+import { AddCrewDialog } from "@/components/add-crew-dialog";
+import { CrewActions } from "@/components/crew-actions";
 import { Badge } from "@/components/ui/badge";
 import { requireCaptain } from "@/lib/auth-guards";
 import { listCrew } from "@/lib/crew";
@@ -13,42 +14,34 @@ export default async function CrewPage() {
   const crew = await listCrew(captain);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Crew</h1>
-        <ul className="divide-y rounded-lg border bg-card">
-          {crew.map((person) => (
-            <li
-              key={person.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3"
+        <AddCrewDialog />
+      </div>
+      <ul className="divide-y rounded-lg border bg-card">
+        {crew.map((person) => (
+          <li
+            key={person.id}
+            className="grid min-h-17 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-2 py-3 pr-2 pl-4"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-medium">{person.name}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {person.email}
+              </p>
+            </div>
+            <Badge
+              variant={person.role === "captain" ? "default" : "secondary"}
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{person.name}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {person.email}
-                </p>
-              </div>
-              <Badge
-                variant={person.role === "captain" ? "default" : "secondary"}
-              >
-                {person.role === "captain"
-                  ? "Captain"
-                  : DEPARTMENT_LABELS[person.department]}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="flex w-full max-w-md flex-col gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">Add a crew member</h2>
-          <p className="text-sm text-muted-foreground">
-            No email is sent. Give them the email and password yourself.
-          </p>
-        </div>
-        <CrewForm />
-      </section>
+              {person.role === "captain"
+                ? "Captain"
+                : DEPARTMENT_LABELS[person.department]}
+            </Badge>
+            {person.role === "crew" && <CrewActions person={person} />}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

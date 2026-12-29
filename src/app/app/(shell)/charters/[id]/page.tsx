@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackLink } from "@/components/back-link";
 import { CharterStatusButton } from "@/components/charter-status-button";
 import { CharterSummary } from "@/components/charter-summary";
 import { ExpenseList } from "@/components/expense-list";
@@ -29,12 +29,9 @@ export default async function CharterPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/app/charters"
-        className="text-sm text-muted-foreground underline underline-offset-4"
-      >
-        All charters
-      </Link>
+      <div>
+        <BackLink href="/app/charters" label="All charters" />
+      </div>
 
       <div>
         <div className="flex items-start justify-between gap-4">

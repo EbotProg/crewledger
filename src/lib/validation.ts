@@ -38,6 +38,17 @@ export const crewSchema = signupSchema.extend({
 });
 export type CrewValues = z.infer<typeof crewSchema>;
 
+/** Editing leaves the password alone when the field is empty. */
+export const crewEditSchema = crewSchema.extend({
+  password: z
+    .string()
+    .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters.`)
+    .refine(
+      (password) => password === "" || password.length >= PASSWORD_MIN_LENGTH,
+      `Use at least ${PASSWORD_MIN_LENGTH} characters.`,
+    ),
+});
+
 export const vesselSchema = z.object({
   name: z.string().trim().min(1, "Enter the vessel's name.").max(100),
   baseCurrency: z.enum(COMMON_CURRENCIES, "Choose a currency."),

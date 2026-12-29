@@ -1,12 +1,15 @@
+import { Plus, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ExpenseList } from "@/components/expense-list";
+import { ExpenseFilters } from "@/components/expense-filters";
+import { ExpenseTable } from "@/components/expense-table";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
 import { listCharters } from "@/lib/charters";
-import { NO_CHARTER, STATUS_LABELS } from "@/lib/expense-options";
+import { NO_CHARTER } from "@/lib/expense-options";
 import {
+  countExpenses,
   expenseFiltersSchema,
   listExpenseMonths,
   listExpenses,
@@ -16,103 +19,90 @@ import { getLocale } from "@/lib/locale";
 
 export const metadata: Metadata = { title: "Expenses · Crewledger" };
 
-function FilterSelect({
-  label,
-  name,
-  value,
-  options,
-}: {
-  label: string;
-  name: string;
-  value: string | undefined;
-  options: [value: string, label: string][];
-}) {
-  return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      {label}
-      <select
-        name={name}
-        defaultValue={value ?? ""}
-        className="h-11 rounded-lg border border-input bg-background px-3 text-base font-normal"
-      >
-        <option value="">All</option>
-        {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>
-            {optionLabel}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 export default async function ExpensesPage({
   searchParams,
 }: PageProps<"/app/expenses">) {
   const member = await requireMember();
   const filters = expenseFiltersSchema.parse(await searchParams);
-  const [expenses, months, charters, locale] = await Promise.all([
+  const [expenses, total, months, charters, locale] = await Promise.all([
     listExpenses(member, filters),
+    countExpenses(member),
     listExpenseMonths(member),
     listCharters(member),
     getLocale(),
   ]);
-  const isFiltered = Object.values(filters).some(Boolean);
+
+  // A month in the address may have no expenses, but still has to be shown.
+  if (filters.month && !months.includes(filters.month)) {
+    months.push(filters.month);
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Expenses</h1>
-        <Button asChild className="h-11 px-4">
-          <Link href="/app/expenses/new">Log expense</Link>
-        </Button>
+    <>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">
+            Expenses
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {expenses.length} of {total} shown
+          </p>
+        </div>
+        <Link
+          href="/app/expenses/new"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-teal px-4 text-sm font-semibold text-teal-foreground transition-colors hover:bg-teal/90"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Log expense
+        </Link>
       </div>
 
-      {/* The key resets the selects when the filters in the URL change. */}
-      <form
-        key={JSON.stringify(filters)}
-        className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4"
-      >
-        <FilterSelect
-          label="Month"
-          name="month"
-          value={filters.month}
-          options={months.map((month) => [month, formatMonth(month, locale)])}
-        />
-        <FilterSelect
-          label="Status"
-          name="status"
-          value={filters.status}
-          options={Object.entries(STATUS_LABELS)}
-        />
-        <FilterSelect
-          label="Charter"
-          name="charter"
-          value={filters.charter}
-          options={[
-            ...charters.map(({ id, name }): [string, string] => [id, name]),
-            [NO_CHARTER, "No charter"],
+      {total === 0 ? (
+        <p className="mt-5 text-muted-foreground">
+          No expenses yet. Log the first one.
+        </p>
+      ) : (
+        <ExpenseFilters
+          filters={filters}
+          months={months.map((month) => ({
+            value: month,
+            label: formatMonth(month, locale),
+          }))}
+          charters={[
+            ...charters.map(({ id, name }) => ({ value: id, label: name })),
+            { value: NO_CHARTER, label: "No charter (running cost)" },
           ]}
         />
-        <Button type="submit" variant="outline" className="h-11">
-          Apply
-        </Button>
-      </form>
+      )}
 
-      {expenses.length > 0 ? (
-        <ExpenseList
+      {expenses.length > 0 && (
+        <ExpenseTable
           expenses={expenses}
           baseCurrency={member.baseCurrency}
           locale={locale}
           showCreator={member.role === "captain"}
         />
-      ) : (
-        <p className="text-muted-foreground">
-          {isFiltered
-            ? "No expenses match these filters."
-            : "No expenses yet. Log the first one."}
-        </p>
       )}
-    </div>
+
+      {expenses.length === 0 && total > 0 && (
+        <div className="mt-5 flex flex-col items-center rounded-2xl border border-dashed border-input bg-card px-6 py-14 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-sand">
+            <SearchX className="size-6" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold tracking-tight">
+            No expenses match these filters
+          </h2>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Try another month, status or charter, or clear the filters to see
+            everything.
+          </p>
+          <Button asChild variant="outline" className="mt-5 h-11 px-4">
+            <Link href="/app/expenses" replace>
+              Clear filters
+            </Link>
+          </Button>
+        </div>
+      )}
+    </>
   );
 }

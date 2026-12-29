@@ -24,6 +24,7 @@
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "nextjs-toploader": "^3.9.17",
     "radix-ui": "^1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

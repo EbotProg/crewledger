@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NewCharterDialog } from "@/components/new-charter-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { requireCaptain } from "@/lib/auth-guards";
 import { listChartersWithTotals } from "@/lib/charters";
 import { formatDate } from "@/lib/format-date";
@@ -23,9 +23,7 @@ export default async function ChartersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Charters</h1>
-        <Button asChild className="h-11 px-4">
-          <Link href="/app/charters/new">New charter</Link>
-        </Button>
+        <NewCharterDialog baseCurrency={captain.baseCurrency} />
       </div>
 
       {charters.length > 0 ? (

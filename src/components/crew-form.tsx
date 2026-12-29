@@ -4,7 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { addCrewMember } from "@/app/app/(shell)/crew/actions";
+import {
+  addCrewMember,
+  updateCrewMember,
+} from "@/app/app/(shell)/crew/actions";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,25 +24,42 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DEPARTMENT_LABELS } from "@/lib/expense-options";
-import { crewSchema, type CrewValues } from "@/lib/validation";
+import type { CrewPerson } from "@/lib/crew";
+import { crewEditSchema, crewSchema, type CrewValues } from "@/lib/validation";
 
-export function CrewForm() {
+type CrewFormProps = {
+  /** Set when editing; without it the form adds someone. */
+  person?: CrewPerson;
+  onSaved?: () => void;
+};
+
+export function CrewForm({ person, onSaved }: CrewFormProps) {
   const [addedEmail, setAddedEmail] = useState<string>();
   const { control, formState, handleSubmit, reset, setError } =
     useForm<CrewValues>({
-      resolver: zodResolver(crewSchema),
-      defaultValues: { name: "", email: "", password: "" },
+      resolver: zodResolver(person ? crewEditSchema : crewSchema),
+      defaultValues: {
+        name: person?.name ?? "",
+        email: person?.email ?? "",
+        password: "",
+        department: person?.department,
+      },
     });
 
   const onSubmit = handleSubmit(async (values) => {
     setAddedEmail(undefined);
-    const result = await addCrewMember(values);
+    const result = person
+      ? await updateCrewMember(person.id, values)
+      : await addCrewMember(values);
     if (result?.error) {
       setError("root", { message: result.error });
       return;
     }
-    setAddedEmail(values.email);
-    reset();
+    if (!person) {
+      setAddedEmail(values.email);
+      reset();
+    }
+    onSaved?.();
   });
 
   return (
@@ -62,7 +82,9 @@ export function CrewForm() {
         <TextField
           control={control}
           name="password"
-          label="Temporary password"
+          label={
+            person ? "New password (empty keeps the current one)" : "Temporary password"
+          }
           autoComplete="off"
         />
         <Controller
@@ -94,7 +116,13 @@ export function CrewForm() {
         />
         <FieldError errors={[formState.errors.root]} />
         <Button type="submit" className="h-11" disabled={formState.isSubmitting}>
-          {formState.isSubmitting ? "Adding…" : "Add crew member"}
+          {person
+            ? formState.isSubmitting
+              ? "Saving…"
+              : "Save changes"
+            : formState.isSubmitting
+              ? "Adding…"
+              : "Add crew member"}
         </Button>
         <p role="status" className="text-sm empty:hidden">
           {addedEmail && `Added. They can now log in with ${addedEmail}.`}

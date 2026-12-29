@@ -1,48 +1,49 @@
+import { Ship } from "lucide-react";
 import Link from "next/link";
 
-import { LogoutButton } from "@/components/logout-button";
+import { AccountMenu } from "@/components/account-menu";
+import { BottomNav, HeaderNav } from "@/components/app-nav";
+import { PendingCountProvider } from "@/components/pending-count";
 import { requireMember } from "@/lib/auth-guards";
-
-// The vessel name above the menu links to the dashboard.
-const crewLinks = [{ href: "/app/expenses", label: "Expenses" }];
-const captainLinks = [
-  ...crewLinks,
-  { href: "/app/approvals", label: "Approvals" },
-  { href: "/app/charters", label: "Charters" },
-  { href: "/app/reports", label: "Reports" },
-  { href: "/app/crew", label: "Crew" },
-];
+import { DEPARTMENT_LABELS } from "@/lib/expense-options";
+import { countPendingExpenses } from "@/lib/expenses";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const member = await requireMember();
-  const links = member.role === "captain" ? captainLinks : crewLinks;
+  const isCaptain = member.role === "captain";
+  const pending = isCaptain ? await countPendingExpenses(member) : 0;
 
-  return (
-    <>
-      <header className="border-b">
-        <div className="mx-auto w-full max-w-4xl px-4">
-          <div className="flex h-14 items-center justify-between gap-4">
-            <Link href="/app" className="truncate font-semibold">
-              {member.vesselName}
-            </Link>
-            <LogoutButton />
-          </div>
-          <nav aria-label="Main" className="-mx-2 flex overflow-x-auto text-sm">
-            {links.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex h-11 shrink-0 items-center px-2 font-medium sm:px-3"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+  const shell = (
+    <div className="flex-1 bg-sand">
+      <header className="sticky top-0 z-20 bg-primary text-primary-foreground">
+        <div className="mx-auto grid h-14 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:flex md:h-16">
+          <Link
+            href="/app"
+            className="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
+          >
+            <Ship className="size-5 shrink-0 text-teal" aria-hidden="true" />
+            <span className="truncate">{member.vesselName}</span>
+          </Link>
+          <HeaderNav isCaptain={isCaptain} />
+          <AccountMenu
+            name={member.userName}
+            role={isCaptain ? "Captain" : DEPARTMENT_LABELS[member.department]}
+            isCaptain={isCaptain}
+          />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-28 md:pt-8 md:pb-12">
         {children}
       </main>
-    </>
+      <BottomNav isCaptain={isCaptain} />
+    </div>
+  );
+
+  return isCaptain ? (
+    <PendingCountProvider initial={{ count: pending }}>
+      {shell}
+    </PendingCountProvider>
+  ) : (
+    shell
   );
 }

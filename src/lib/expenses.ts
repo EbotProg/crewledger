@@ -54,6 +54,7 @@ const listColumns = {
   merchant: expense.merchant,
   status: expense.status,
   createdByName: user.name,
+  charterName: charter.name,
 };
 
 export async function listExpenses(member: Member, filters: ExpenseFilters) {
@@ -61,6 +62,7 @@ export async function listExpenses(member: Member, filters: ExpenseFilters) {
     .select(listColumns)
     .from(expense)
     .innerJoin(user, eq(user.id, expense.createdById))
+    .leftJoin(charter, eq(charter.id, expense.charterId))
     .where(
       and(
         visibleTo(member),
@@ -77,12 +79,18 @@ export async function listExpenses(member: Member, filters: ExpenseFilters) {
 }
 export type ExpenseListItem = Awaited<ReturnType<typeof listExpenses>>[number];
 
+/** How many expenses the member can see, whatever the filters. */
+export async function countExpenses(member: Member) {
+  return db.$count(expense, visibleTo(member));
+}
+
 /** The member's own latest expenses, for the dashboard. */
 export async function listMyRecentExpenses(member: Member) {
   return db
     .select(listColumns)
     .from(expense)
     .innerJoin(user, eq(user.id, expense.createdById))
+    .leftJoin(charter, eq(charter.id, expense.charterId))
     .where(
       and(
         eq(expense.vesselId, member.vesselId),
@@ -93,6 +101,14 @@ export async function listMyRecentExpenses(member: Member) {
     .limit(5);
 }
 
+/** How many expenses are waiting for the captain. */
+export async function countPendingExpenses(captain: Member) {
+  return db.$count(
+    expense,
+    and(eq(expense.vesselId, captain.vesselId), eq(expense.status, "pending")),
+  );
+}
+
 /** Everything on the vessel waiting for the captain, oldest first. */
 export async function listPendingExpenses(captain: Member) {
   return db
@@ -101,7 +117,6 @@ export async function listPendingExpenses(captain: Member) {
       note: expense.note,
       receiptUrl: expense.receiptUrl,
       department: membership.department,
-      charterName: charter.name,
     })
     .from(expense)
     .innerJoin(user, eq(user.id, expense.createdById))

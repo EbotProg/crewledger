@@ -1,7 +1,9 @@
+import { CircleAlert, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackLink } from "@/components/back-link";
 import { DeleteExpenseButton } from "@/components/delete-expense-button";
 import { ReviewButtons } from "@/components/review-buttons";
 import { StatusBadge } from "@/components/status-badge";
@@ -34,6 +36,12 @@ export default async function ExpensePage({
   const canChange = canChangeExpense(expense, member.userId);
 
   const details: [label: string, value: string | null][] = [
+    [
+      `In ${member.baseCurrency}`,
+      isForeign
+        ? formatMoney(expense.amountBaseMinor, member.baseCurrency, locale)
+        : null,
+    ],
     ["Date", formatDate(expense.spentOn, locale)],
     ["Category", CATEGORY_LABELS[expense.category]],
     ["Charter", row.charterName ?? "No charter (running cost)"],
@@ -57,80 +65,98 @@ export default async function ExpensePage({
       expense.reviewedAt &&
         formatDate(expense.reviewedAt.toISOString().slice(0, 10), locale),
     ],
-    ["Rejection reason", expense.rejectionReason],
   ];
 
+  const title = expense.merchant ?? CATEGORY_LABELS[expense.category];
+  const amount = formatMoney(expense.amountMinor, expense.currency, locale);
+
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/app/expenses"
-        className="text-sm text-muted-foreground underline underline-offset-4"
-      >
-        All expenses
-      </Link>
+    <>
+      <BackLink href="/app/expenses" label="All expenses" />
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="tabular-nums">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {formatMoney(expense.amountMinor, expense.currency, locale)}
-          </h1>
-          {isForeign && (
-            <p className="text-muted-foreground">
-              {formatMoney(
-                expense.amountBaseMinor,
-                member.baseCurrency,
-                locale,
-              )}
-            </p>
-          )}
-        </div>
-        <StatusBadge status={expense.status} />
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <a href={photo} target="_blank" className="flex flex-col gap-2">
+      <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">
+        <a
+          href={photo}
+          target="_blank"
+          className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-3 text-sm font-medium underline-offset-4 hover:underline"
+        >
           {/* Needs the session cookie, which the image optimizer does not send. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={photo}
             alt="Receipt"
-            className="max-h-[32rem] w-full rounded-lg border bg-muted object-contain"
+            className="max-h-[28rem] min-h-40 w-full rounded-xl bg-sand object-contain md:max-h-[40rem]"
           />
-          <span className="text-sm underline underline-offset-4">
-            Open full size
-          </span>
+          Open full size
         </a>
-        <dl className="divide-y self-start rounded-lg border bg-card px-4">
-          {details.map(
-            ([label, value]) =>
-              value && (
-                <div
-                  key={label}
-                  className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3 py-3"
-                >
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="break-words whitespace-pre-wrap">{value}</dd>
-                </div>
-              ),
+
+        <div className="rounded-2xl border bg-card p-5 md:p-6">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight break-words">
+                {title}
+              </h1>
+              <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
+                {amount}
+              </p>
+            </div>
+            <StatusBadge status={expense.status} className="mt-1" />
+          </div>
+
+          {expense.rejectionReason && (
+            <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl bg-destructive/10 p-4 text-destructive">
+              <CircleAlert className="mt-0.5 size-5" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold">Rejection reason</p>
+                <p className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+                  {expense.rejectionReason}
+                </p>
+              </div>
+            </div>
           )}
-        </dl>
-      </div>
 
-      {expense.status === "pending" && member.role === "captain" && (
-        <ReviewButtons
-          id={expense.id}
-          amountBaseMinor={expense.amountBaseMinor}
-        />
-      )}
+          <dl className="mt-5 divide-y border-t">
+            {details.map(
+              ([label, value]) =>
+                value && (
+                  <div
+                    key={label}
+                    className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 py-3 text-sm"
+                  >
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-medium break-words whitespace-pre-wrap">
+                      {value}
+                    </dd>
+                  </div>
+                ),
+            )}
+          </dl>
 
-      {canChange && (
-        <div className="flex flex-col gap-3">
-          <Button asChild variant="outline" className="h-11 px-4">
-            <Link href={`/app/expenses/${expense.id}/edit`}>Edit expense</Link>
-          </Button>
-          <DeleteExpenseButton id={expense.id} />
+          {expense.status === "pending" && member.role === "captain" && (
+            <div className="mt-5">
+              <ReviewButtons
+                id={expense.id}
+                amountBaseMinor={expense.amountBaseMinor}
+              />
+            </div>
+          )}
+
+          {canChange && (
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <Button asChild variant="outline" className="h-12 text-base">
+                <Link href={`/app/expenses/${expense.id}/edit`}>
+                  <Pencil aria-hidden="true" />
+                  Edit
+                </Link>
+              </Button>
+              <DeleteExpenseButton
+                id={expense.id}
+                summary={`${title}, ${amount}`}
+              />
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </>
   );
 }

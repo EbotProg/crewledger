@@ -138,6 +138,8 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - **Every query is scoped by the signed-in user's vesselId.** A user must never read or write another vessel's data. Check membership in every server action and route handler.
 - Only captains: manage crew, create/close charters, approve/reject, export.
 - Crew can edit/delete their own expense only while it is `pending`.
+- Removing a crew member deletes their login. Expenses they logged stay, with their name and department; adding the
+  same email again restores them. The captain can't be edited or removed.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
 - FX: if `currency == baseCurrency`, `fxRate = 1`. Otherwise fetch the rate for `spentOn` (or the nearest earlier business day, which the API returns). If the API fails, show an error and do not save.
 - Charter summary (all in base currency):
@@ -162,9 +164,9 @@ App (signed in):
 - `/app/expenses/[id]` detail with receipt image, status, review info
 - `/app/expenses/[id]/edit` same form as new; own expense, only while pending
 - `/app/approvals` captain: pending expenses, receipt thumbnail, approve / reject (reason dialog)
-- `/app/charters`, `/app/charters/new`, `/app/charters/[id]` summary + expense table + "Export CSV"
+- `/app/charters` list, new charter in a dialog; `/app/charters/[id]` summary + expense table + "Export CSV"
 - `/app/reports` month picker + "Export CSV"
-- `/app/crew` captain: list crew, add crew
+- `/app/crew` captain: list crew, add, edit and remove crew
 
 API (route handlers, for file downloads):
 - `GET /api/export/charter/[id]` → CSV
@@ -213,6 +215,5 @@ NEXT_PUBLIC_APP_URL=
 ## 14. Ideas parking lot (add here, don't build)
 
 - Crew change their own password (today they keep the captain's temporary one)
-- Remove a crew member, or change their department
 - Edit a charter's name, dates or APA budget
 - Limit repeated login attempts

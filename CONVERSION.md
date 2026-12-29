@@ -55,11 +55,22 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 4. Replaced `useState` fields with React Hook Form + zod, and added error messages.
 5. Replaced mock charters, currencies and categories with real data, and the mock "≈ €1,742.10" line with a live rate (`src/components/conversion-line.tsx`).
 6. Replaced the "Demo only" toast with a real save: photo to Vercel Blob, then a Server Action, then the expense's page. The upload starts as soon as the photo is chosen, so saving is quick.
-7. The expense list, detail page and dashboard are not Lovable screens yet: they are plain and ready to be restyled.
 
 ### Going live (M7)
 1. Added `sitemap.ts`, `robots.ts`, an Open Graph image and Lovable's icon as `src/app/icon.svg`.
 2. Changed landing copy that did not match the product: "query" is now "reject", receipts are "linked" instead of "attached", and the "Pricing" menu item is gone because there is no pricing.
+
+### Dashboard, expense list and expense page (2026-12-29)
+1. Ported the three screens into `src/app/app/(shell)/page.tsx`, `expenses/page.tsx` and `expenses/[id]/page.tsx`; mock data replaced with real queries, react-router links with `next/link`.
+2. Split the shared pieces into components: menu with the active item marked (`app-nav.tsx`), account menu, active charter card, filters, expense table (cards on phones), category icons and back link.
+3. Filters live in the URL, so a filtered list can be reloaded and shared.
+4. Added the shadcn components the screens use: alert dialog, avatar, dropdown menu and table.
+
+### Added after the port, not from Lovable (2026-12-29)
+1. Number of expenses waiting for approval in the captain's menu. A layout is not rendered again on navigation, so `pending-count.tsx` asks `/api/approvals/count` on page change, on returning to the tab and every 30 seconds.
+2. Loading bar at the top of the page (`nextjs-toploader`).
+3. Crew page: the form moved into a dialog opened from the top; each person can be edited or removed.
+4. New charter form moved into a dialog on the charters page; `/app/charters/new` is gone.
 
 ## Problems hit and fixes
 | Step | Problem | Fix | Time lost |
@@ -70,6 +81,7 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 | Expense form | The design says "or choose one from your phone", but `capture` on the file input opens only the camera | Split into two inputs: the large area opens the camera, the text link opens the photo library | |
 | Expense form | Vercel limits request bodies to 4.5 MB; receipts may be 8 MB | The browser uploads straight to Vercel Blob with a short-lived token, after shrinking large photos | |
 | Expense form | shadcn's Select ignores a plain `h-16` | Used `data-[size=default]:h-16` | |
+| Dev server | Pages opened with old styles until Ctrl+F5, even with `.next` deleted | Not this app: another project's service worker, installed in the browser for `localhost:3000`, kept serving its stored copy of `/_next/static`. Clear the site data for `localhost:3000`, and run that project on another port | |
 | Theme | The two apps calculate corner sizes differently | Left as is: corners differ by under 3 px inside the small mock-ups | |
 
 ## Time per step

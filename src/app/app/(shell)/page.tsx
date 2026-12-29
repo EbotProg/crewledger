@@ -1,14 +1,14 @@
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { CharterSummary } from "@/components/charter-summary";
+import { ActiveCharterCard } from "@/components/active-charter-card";
 import { ExpenseList } from "@/components/expense-list";
-import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
 import { findCurrentCharter, listChartersWithTotals } from "@/lib/charters";
 import { listMyRecentExpenses } from "@/lib/expenses";
-import { formatDate } from "@/lib/format-date";
 import { getLocale } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard · Crewledger" };
 
@@ -23,42 +23,44 @@ export default async function DashboardPage() {
   const charter = findCurrentCharter(charters);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Welcome aboard, {member.userName}
-      </h1>
-      {charter && (
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {member.role === "captain" ? (
-                <Link
-                  href={`/app/charters/${charter.id}`}
-                  className="underline underline-offset-4"
-                >
-                  {charter.name}
-                </Link>
-              ) : (
-                charter.name
-              )}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {formatDate(charter.startDate, locale)} –{" "}
-              {formatDate(charter.endDate, locale)}
-            </p>
-          </div>
-          <CharterSummary
+    <>
+      <h1 className="sr-only">Dashboard</h1>
+
+      <div
+        className={cn(
+          "grid gap-5",
+          charter && "md:grid-cols-[minmax(0,1fr)_auto] md:items-start",
+        )}
+      >
+        {charter && (
+          <ActiveCharterCard
             charter={charter}
             baseCurrency={member.baseCurrency}
             locale={locale}
+            linked={member.role === "captain"}
           />
-        </section>
-      )}
-      <Button asChild className="h-14 text-base font-semibold">
-        <Link href="/app/expenses/new">Log expense</Link>
-      </Button>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">My recent expenses</h2>
+        )}
+        <Link
+          href="/app/expenses/new"
+          className="flex h-14 items-center justify-center gap-2 rounded-xl bg-teal px-6 text-base font-semibold text-teal-foreground transition-colors hover:bg-teal/90 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden md:w-56"
+        >
+          <Plus className="size-5" aria-hidden="true" />
+          Log expense
+        </Link>
+      </div>
+
+      <section aria-labelledby="recent" className="mt-8">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 id="recent" className="text-lg font-semibold tracking-tight">
+            My recent expenses
+          </h2>
+          <Link
+            href="/app/expenses"
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            See all
+          </Link>
+        </div>
         {expenses.length > 0 ? (
           <ExpenseList
             expenses={expenses}
@@ -71,6 +73,6 @@ export default async function DashboardPage() {
           </p>
         )}
       </section>
-    </div>
+    </>
   );
 }
