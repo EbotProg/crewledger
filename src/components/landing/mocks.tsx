@@ -120,7 +120,7 @@ export function ApproveScreen() {
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-center text-[11px] font-medium">
         <span className="rounded-md bg-primary py-1.5 text-primary-foreground">Approve</span>
-        <span className="rounded-md border py-1.5">Query</span>
+        <span className="rounded-md border py-1.5">Reject</span>
       </div>
     </PhoneFrame>
   );

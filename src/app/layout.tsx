@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { appUrl } from "@/lib/app-url";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,6 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: appUrl,
   title: "Crewledger",
   description: "Expense tracking for charter yacht crews.",
 };

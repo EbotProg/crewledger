@@ -27,11 +27,8 @@ import { cn } from "@/lib/utils";
 const title = "Crewledger — Charter accounts done before the last night";
 const description =
   "Crew snap every receipt as they pay. Crewledger converts the currency, the captain approves, and your APA balance is always live.";
-const appUrl = process.env.NEXT_PUBLIC_APP_URL;
 
 export const metadata: Metadata = {
-  // Set NEXT_PUBLIC_APP_URL in production, or the canonical and og:url stay relative.
-  metadataBase: appUrl ? new URL(appUrl) : undefined,
   title,
   description,
   alternates: { canonical: "/" },
@@ -48,7 +45,6 @@ export const metadata: Metadata = {
 const navLinks = [
   { label: "Product", href: "#product" },
   { label: "How it works", href: "#how-it-works" },
-  { label: "Pricing", href: "#start" },
 ];
 
 const problems = [
@@ -77,12 +73,12 @@ const steps = [
   },
   {
     title: "Captain approves",
-    text: "Each expense lands with the captain, already converted, ready to approve or query.",
+    text: "Each expense lands with the captain, already converted, ready to approve or reject.",
     mock: <ApproveScreen />,
   },
   {
     title: "Export the report",
-    text: "At the end of the charter, send the full account with every receipt attached.",
+    text: "At the end of the charter, export the full account, with a link to every receipt.",
     mock: <ExportScreen />,
   },
 ];
@@ -95,8 +91,8 @@ const apaFeature = {
 
 const smallFeatures = [
   { icon: Camera, title: "Receipt photos", text: "Every expense carries its receipt, so nothing is argued later." },
-  { icon: Coins, title: "Multi-currency", text: "Log in EUR, USD, GBP or CHF and see it in the charter currency." },
-  { icon: CheckCircle2, title: "Approvals", text: "The captain signs off each expense before it reaches the report." },
+  { icon: Coins, title: "Multi-currency", text: "Log in EUR, USD, GBP or CHF and see it in your vessel's currency." },
+  { icon: CheckCircle2, title: "Approvals", text: "The captain approves or rejects each expense, and says why." },
   { icon: FileDown, title: "CSV reports", text: "Export a clean file for the broker, owner or management company." },
   { icon: Smartphone, title: "Works on any phone", text: "Opens in the browser on the phone your crew already carry." },
 ];

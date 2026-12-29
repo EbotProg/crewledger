@@ -57,6 +57,10 @@ Fill this in as you go. It becomes your reusable checklist and the "how I did it
 6. Replaced the "Demo only" toast with a real save: photo to Vercel Blob, then a Server Action, then the expense's page. The upload starts as soon as the photo is chosen, so saving is quick.
 7. The expense list, detail page and dashboard are not Lovable screens yet: they are plain and ready to be restyled.
 
+### Going live (M7)
+1. Added `sitemap.ts`, `robots.ts`, an Open Graph image and Lovable's icon as `src/app/icon.svg`.
+2. Changed landing copy that did not match the product: "query" is now "reject", receipts are "linked" instead of "attached", and the "Pricing" menu item is gone because there is no pricing.
+
 ## Problems hit and fixes
 | Step | Problem | Fix | Time lost |
 |---|---|---|---|
