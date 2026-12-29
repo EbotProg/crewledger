@@ -22,6 +22,13 @@
       "when": 1798470267817,
       "tag": "0002_mushy_dust",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798584393740,
+      "tag": "0003_lucky_lilith",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,10 @@ export function CharterSummary({
   locale,
 }: CharterSummaryProps) {
   const figures = [
-    { label: "Budget", amount: charter.budget },
+    {
+      label: charter.topUps > 0 ? "Total APA" : "Budget",
+      amount: charter.total,
+    },
     { label: "Approved", amount: charter.approved },
     { label: "Pending", amount: charter.pending },
     { label: "Remaining", amount: charter.remaining },

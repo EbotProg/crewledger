@@ -23,11 +23,14 @@ export function ActiveCharterCard({
     formatMoney(amountMinor, baseCurrency, locale);
 
   // Over budget, the bar is full and shows how the spending is split.
-  const total = Math.max(charter.budget, charter.approved + charter.pending, 1);
+  const total = Math.max(charter.total, charter.approved + charter.pending, 1);
   const width = (amountMinor: number) => `${(amountMinor / total) * 100}%`;
 
   const figures = [
-    { label: "Budget", amount: charter.budget },
+    {
+      label: charter.topUps > 0 ? "Total APA" : "Budget",
+      amount: charter.total,
+    },
     { label: "Approved", amount: charter.approved, dot: "bg-teal" },
     { label: "Pending", amount: charter.pending, dot: "bg-sand" },
     { label: "Remaining", amount: charter.remaining },
@@ -73,7 +76,7 @@ export function ActiveCharterCard({
 
       <div
         role="img"
-        aria-label={`${money(charter.approved)} approved and ${money(charter.pending)} pending of ${money(charter.budget)}`}
+        aria-label={`${money(charter.approved)} approved and ${money(charter.pending)} pending of ${money(charter.total)}`}
         className="mt-4 flex h-3 overflow-hidden rounded-full bg-primary-foreground/15"
       >
         <div className="bg-teal" style={{ width: width(charter.approved) }} />

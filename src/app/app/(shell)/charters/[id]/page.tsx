@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { CharterStatusButton } from "@/components/charter-status-button";
 import { CharterSummary } from "@/components/charter-summary";
+import { CharterTopUps } from "@/components/charter-top-ups";
 import { EditCharterDialog } from "@/components/edit-charter-dialog";
 import { ExpenseList } from "@/components/expense-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireCaptain } from "@/lib/auth-guards";
-import { getCharter } from "@/lib/charters";
+import { getCharter, listTopUps } from "@/lib/charters";
 import { listExpenses } from "@/lib/expenses";
 import { formatDate } from "@/lib/format-date";
 import { getLocale } from "@/lib/locale";
@@ -24,8 +25,9 @@ export default async function CharterPage({
   const charter = await getCharter(captain, (await params).id);
   if (!charter) notFound();
 
-  const [expenses, locale] = await Promise.all([
+  const [expenses, topUps, locale] = await Promise.all([
     listExpenses(captain, { charter: charter.id }),
+    listTopUps(charter.id),
     getLocale(),
   ]);
 
@@ -64,6 +66,13 @@ export default async function CharterPage({
 
       <CharterSummary
         charter={charter}
+        baseCurrency={captain.baseCurrency}
+        locale={locale}
+      />
+
+      <CharterTopUps
+        charter={charter}
+        topUps={topUps}
         baseCurrency={captain.baseCurrency}
         locale={locale}
       />

@@ -105,6 +105,15 @@ charter
   status          enum('active','closed') default 'active'
   createdAt       timestamptz default now()
 
+charter_top_up                             -- extra APA paid in after the original budget
+  id              uuid pk
+  charterId       uuid fk -> charter.id (deleted with it)
+  amountMinor     integer not null, > 0    -- in vessel base currency
+  receivedOn      date not null
+  note            text
+  createdById     text fk -> user.id
+  createdAt       timestamptz default now()
+
 expense
   id              uuid pk
   vesselId        uuid fk -> vessel.id
@@ -145,7 +154,10 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Charter summary (all in base currency):
   - `approved` = sum of `amountBaseMinor` where status = approved
   - `pending` = sum where status = pending
-  - `remaining` = `apaBudgetMinor - approved - pending`
+  - `total` = `apaBudgetMinor` + sum of the charter's top-ups
+  - `remaining` = `total - approved - pending`
+- Top-ups: only the captain, only on an open charter, any number of them. A wrong one is deleted and added again;
+  `apaBudgetMinor` only changes to correct a mistake. The CSV exports list expenses only.
   - Show remaining in red when negative.
 - Receipt upload: images only (jpeg, png, webp, heic), max 8 MB.
 - Dates are shown in the user's locale; stored as dates (no timezone) for `spentOn`.

@@ -174,6 +174,29 @@ export const charter = pgTable(
   ],
 );
 
+/** Extra APA the guests paid in after the original budget. */
+export const charterTopUp = pgTable(
+  "charter_top_up",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    charterId: uuid("charter_id")
+      .notNull()
+      .references(() => charter.id, { onDelete: "cascade" }),
+    /** Minor units of the vessel's base currency. */
+    amountMinor: integer("amount_minor").notNull(),
+    receivedOn: date("received_on").notNull(),
+    note: text("note"),
+    createdById: text("created_by_id")
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("charter_top_up_charter_id_idx").on(table.charterId),
+    check("charter_top_up_amount_positive", sql`${table.amountMinor} > 0`),
+  ],
+);
+
 export const expense = pgTable(
   "expense",
   {

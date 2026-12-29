@@ -69,17 +69,29 @@ export const charterSchema = z
   });
 export type CharterValues = z.infer<typeof charterSchema>;
 
+function pastDate(message: string) {
+  return z.iso.date(message).refine(
+    // One day of slack: crew can be in a time zone ahead of the server.
+    (date) => Date.parse(date) <= Date.now() + 24 * 60 * 60 * 1000,
+    "The date is in the future.",
+  );
+}
+
+export const topUpSchema = z.object({
+  // The Server Action parses it, because decimals depend on the currency.
+  amount: z.string().min(1, "Enter the amount."),
+  receivedOn: pastDate("Enter the day it was received."),
+  note: z.string().trim().max(200, "Use at most 200 characters."),
+});
+export type TopUpValues = z.infer<typeof topUpSchema>;
+
 const categories = Object.keys(CATEGORY_LABELS) as ExpenseCategory[];
 
 export const expenseSchema = z
   .object({
     amount: z.string().min(1, "Enter the amount."),
     currency: z.string().regex(/^[A-Z]{3}$/, "Choose a currency."),
-    spentOn: z.iso.date("Enter the date on the receipt.").refine(
-      // One day of slack: crew can be in a time zone ahead of the server.
-      (date) => Date.parse(date) <= Date.now() + 24 * 60 * 60 * 1000,
-      "The date is in the future.",
-    ),
+    spentOn: pastDate("Enter the date on the receipt."),
     category: z.enum(categories, "Choose a category."),
     charterId: z.union([z.uuid(), z.literal(NO_CHARTER)], "Choose a charter."),
     merchant: z.string().trim().max(120, "Use at most 120 characters."),

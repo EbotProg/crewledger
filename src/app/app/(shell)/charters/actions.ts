@@ -1,18 +1,20 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { charter, charterStatusEnum } from "@/db/schema";
+import { charter, charterStatusEnum, charterTopUp } from "@/db/schema";
 import { type Member, requireCaptain } from "@/lib/auth-guards";
 import { parseAmount } from "@/lib/money";
 import {
   type ActionError,
   charterSchema,
   type CharterValues,
+  topUpSchema,
+  type TopUpValues,
 } from "@/lib/validation";
 
 /** Validates the form and reads the budget, for create and update. */
@@ -63,9 +65,79 @@ export async function updateCharter(
       ),
     )
     .returning({ id: charter.id });
-  if (!updated) return { error: "That charter is no longer open." };
+  if (!updated) return NOT_OPEN;
 
   revalidatePath(`/app/charters/${updated.id}`);
+}
+
+const NOT_OPEN = { error: "That charter is no longer open." };
+
+/** The captain's own charters that may still change, limited to one id. */
+function openCharter(captain: Member, id: string) {
+  return db
+    .select({ id: charter.id })
+    .from(charter)
+    .where(
+      and(
+        eq(charter.id, id),
+        eq(charter.vesselId, captain.vesselId),
+        eq(charter.status, "active"),
+      ),
+    );
+}
+
+export async function addTopUp(
+  charterId: string,
+  values: TopUpValues,
+): Promise<ActionError | undefined> {
+  const captain = await requireCaptain();
+
+  const parsed = topUpSchema.safeParse(values);
+  if (!parsed.success || !z.uuid().safeParse(charterId).success) {
+    return { error: "Check the form and try again." };
+  }
+  const { amount, receivedOn, note } = parsed.data;
+  const amountMinor = parseAmount(amount, captain.baseCurrency);
+  if (amountMinor === null) return { error: "Enter a valid amount." };
+
+  const [found] = await openCharter(captain, charterId);
+  if (!found) return NOT_OPEN;
+
+  await db.insert(charterTopUp).values({
+    charterId: found.id,
+    amountMinor,
+    receivedOn,
+    note: note || null,
+    createdById: captain.userId,
+  });
+
+  revalidatePath(`/app/charters/${found.id}`);
+}
+
+export async function deleteTopUp(
+  charterId: string,
+  id: string,
+): Promise<ActionError | undefined> {
+  const captain = await requireCaptain();
+
+  if (!z.uuid().safeParse(charterId).success || !z.uuid().safeParse(id).success) {
+    return { error: "Top-up not found." };
+  }
+
+  const [deleted] = await db
+    .delete(charterTopUp)
+    .where(
+      and(
+        eq(charterTopUp.id, id),
+        inArray(charterTopUp.charterId, openCharter(captain, charterId)),
+      ),
+    )
+    .returning({ charterId: charterTopUp.charterId });
+  if (!deleted) {
+    return { error: "It may already be deleted, or the charter is closed." };
+  }
+
+  revalidatePath(`/app/charters/${deleted.charterId}`);
 }
 
 const statusInput = z.object({

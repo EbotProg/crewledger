@@ -76,7 +76,7 @@ export function CharterForm({
           placeholder="40000"
           description={
             editing &&
-            "Only change this if the amount was entered wrongly. Don't add top-ups here."
+            "Only change this if the amount was entered wrongly. For extra money from the guests, use Add top-up."
           }
         />
         <FieldError errors={[formState.errors.root]} />

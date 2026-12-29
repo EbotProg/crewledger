@@ -61,7 +61,7 @@ export default async function ChartersPage() {
                   </p>
                   <p className="text-sm text-muted-foreground">
                     left of{" "}
-                    {formatMoney(charter.budget, captain.baseCurrency, locale)}
+                    {formatMoney(charter.total, captain.baseCurrency, locale)}
                   </p>
                 </div>
               </Link>
