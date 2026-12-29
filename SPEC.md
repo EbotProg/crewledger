@@ -164,7 +164,7 @@ App (signed in):
 - `/app/expenses/[id]` detail with receipt image, status, review info
 - `/app/expenses/[id]/edit` same form as new; own expense, only while pending
 - `/app/approvals` captain: pending expenses, receipt thumbnail, approve / reject (reason dialog)
-- `/app/charters` list, new charter in a dialog; `/app/charters/[id]` summary + expense table + "Export CSV"
+- `/app/charters` list, new charter in a dialog; `/app/charters/[id]` summary + expense table + "Export CSV"; the captain edits an open charter in a dialog
 - `/app/reports` month picker + "Export CSV"
 - `/app/crew` captain: list crew, add, edit and remove crew
 
@@ -215,5 +215,4 @@ NEXT_PUBLIC_APP_URL=
 ## 14. Ideas parking lot (add here, don't build)
 
 - Crew change their own password (today they keep the captain's temporary one)
-- Edit a charter's name, dates or APA budget
 - Limit repeated login attempts

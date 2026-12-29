@@ -7,13 +7,19 @@ import {
   type FieldValues,
 } from "react-hook-form";
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 type TextFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
+  description?: string;
 } & Pick<
   React.ComponentProps<"input">,
   "type" | "autoComplete" | "inputMode" | "placeholder"
@@ -24,6 +30,7 @@ export function TextField<T extends FieldValues>({
   control,
   name,
   label,
+  description,
   ...inputProps
 }: TextFieldProps<T>) {
   return (
@@ -38,8 +45,14 @@ export function TextField<T extends FieldValues>({
             {...field}
             id={name}
             aria-invalid={fieldState.invalid}
+            aria-describedby={description && `${name}-description`}
             className="h-11"
           />
+          {description && (
+            <FieldDescription id={`${name}-description`}>
+              {description}
+            </FieldDescription>
+          )}
           <FieldError errors={[fieldState.error]} />
         </Field>
       )}

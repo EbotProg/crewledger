@@ -3,23 +3,48 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
-import { createCharter } from "@/app/app/(shell)/charters/actions";
+import {
+  createCharter,
+  updateCharter,
+} from "@/app/app/(shell)/charters/actions";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { charterSchema, type CharterValues } from "@/lib/validation";
 
-export function CharterForm({ baseCurrency }: { baseCurrency: string }) {
+type CharterFormProps = {
+  baseCurrency: string;
+  /** Set when editing; without it the form creates a charter. */
+  editing?: { id: string; values: CharterValues };
+  onSaved?: () => void;
+};
+
+export function CharterForm({
+  baseCurrency,
+  editing,
+  onSaved,
+}: CharterFormProps) {
   const { control, formState, handleSubmit, setError } = useForm<CharterValues>(
     {
       resolver: zodResolver(charterSchema),
-      defaultValues: { name: "", startDate: "", endDate: "", budget: "" },
+      defaultValues: editing?.values ?? {
+        name: "",
+        startDate: "",
+        endDate: "",
+        budget: "",
+      },
     },
   );
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await createCharter(values);
-    if (result?.error) setError("root", { message: result.error });
+    const result = editing
+      ? await updateCharter(editing.id, values)
+      : await createCharter(values);
+    if (result?.error) {
+      setError("root", { message: result.error });
+      return;
+    }
+    onSaved?.();
   });
 
   return (
@@ -49,10 +74,20 @@ export function CharterForm({ baseCurrency }: { baseCurrency: string }) {
           label={`APA budget (${baseCurrency})`}
           inputMode="decimal"
           placeholder="40000"
+          description={
+            editing &&
+            "Only change this if the amount was entered wrongly. Don't add top-ups here."
+          }
         />
         <FieldError errors={[formState.errors.root]} />
         <Button type="submit" className="h-11" disabled={formState.isSubmitting}>
-          {formState.isSubmitting ? "Creating charter…" : "Create charter"}
+          {editing
+            ? formState.isSubmitting
+              ? "Saving…"
+              : "Save changes"
+            : formState.isSubmitting
+              ? "Creating charter…"
+              : "Create charter"}
         </Button>
       </FieldGroup>
     </form>

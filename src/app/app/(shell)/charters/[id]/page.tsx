@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { CharterStatusButton } from "@/components/charter-status-button";
 import { CharterSummary } from "@/components/charter-summary";
+import { EditCharterDialog } from "@/components/edit-charter-dialog";
 import { ExpenseList } from "@/components/expense-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { getCharter } from "@/lib/charters";
 import { listExpenses } from "@/lib/expenses";
 import { formatDate } from "@/lib/format-date";
 import { getLocale } from "@/lib/locale";
+import { toAmountInput } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Charter · Crewledger" };
 
@@ -29,8 +31,20 @@ export default async function CharterPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div className="flex min-h-11 items-center justify-between gap-4">
         <BackLink href="/app/charters" label="All charters" />
+        {charter.status === "active" && (
+          <EditCharterDialog
+            id={charter.id}
+            values={{
+              name: charter.name,
+              startDate: charter.startDate,
+              endDate: charter.endDate,
+              budget: toAmountInput(charter.budget, captain.baseCurrency),
+            }}
+            baseCurrency={captain.baseCurrency}
+          />
+        )}
       </div>
 
       <div>
