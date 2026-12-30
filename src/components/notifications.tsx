@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { allowChime, playChime } from "@/lib/chime";
 import { cn } from "@/lib/utils";
 
 const CHECK_EVERY_MS = 30_000;
@@ -58,7 +59,8 @@ type NotificationsProviderProps = {
 
 /**
  * Looks for news while the app is open: on every page change, when the person
- * comes back to it, and regularly. News pops up and refreshes the page.
+ * comes back to it, and regularly. News pops up with a sound and refreshes the
+ * page.
  */
 export function NotificationsProvider({
   initial,
@@ -88,6 +90,8 @@ export function NotificationsProvider({
         if (news.length > 0) {
           newestKnown.current = news[0].at;
           setPopup({ item: news[0], others: news.length - 1 });
+          // No sound on this device: the pop-up is enough.
+          playChime().catch(() => undefined);
         }
         // Brings a new `initial`, and lists that match it.
         router.refresh();
@@ -107,6 +111,16 @@ export function NotificationsProvider({
       document.removeEventListener("visibilitychange", check);
     };
   }, [pathname, initial, router]);
+
+  useEffect(() => {
+    const allow = () => void allowChime().catch(() => undefined);
+    window.addEventListener("click", allow);
+    window.addEventListener("keydown", allow);
+    return () => {
+      window.removeEventListener("click", allow);
+      window.removeEventListener("keydown", allow);
+    };
+  }, []);
 
   useEffect(() => {
     if (!popup) return;

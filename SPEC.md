@@ -154,7 +154,7 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
   pending); for crew, their own expenses once reviewed. Closing the bell's list marks them read. The open app checks
-  every 30 seconds.
+  every 30 seconds; news pops up with a short sound.
 - FX: if `currency == baseCurrency`, `fxRate = 1`. Otherwise fetch the rate for `spentOn` (or the nearest earlier business day, which the API returns). If the API fails, show an error and do not save.
 - Charter summary (all in base currency):
   - `approved` = sum of `amountBaseMinor` where status = approved
