@@ -180,7 +180,7 @@ App (signed in):
 - `/app/expenses` list with filters (month, status, charter); crew see own, captain sees all
 - `/app/expenses/[id]` detail with receipt image, status, review info
 - `/app/expenses/[id]/edit` same form as new; own expense, only while pending
-- `/app/approvals` captain: pending expenses, receipt thumbnail, approve / reject (reason dialog)
+- `/app/approvals` captain: pending expenses (newest first), receipt thumbnail, approve / reject (reason dialog)
 - `/app/charters` list, new charter in a dialog; `/app/charters/[id]` summary + expense table + "Export CSV"; the captain edits an open charter in a dialog
 - `/app/reports` month picker + "Export CSV"
 - `/app/crew` captain: list crew, add, edit and remove crew
