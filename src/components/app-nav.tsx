@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { usePendingCount } from "@/components/pending-count";
+import { usePendingCount } from "@/components/notifications";
 import { cn } from "@/lib/utils";
 
 type NavItem = {

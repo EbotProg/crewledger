@@ -1,0 +1,1 @@
+ALTER TABLE "membership" ADD COLUMN "notifications_seen_at" timestamp with time zone DEFAULT now() NOT NULL;

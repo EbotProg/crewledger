@@ -46,6 +46,7 @@ One user belongs to one vessel in the MVP (table supports more later).
 - Expenses: create (with receipt photo), list, view; filter by month, status, charter
 - Currency conversion at the expense date, rate stored on the expense
 - Approvals: approve / reject with reason (captain only)
+- Notifications inside the app: the captain hears about new expenses, crew about reviewed ones
 - Charter page with APA summary
 - CSV export: per charter, per month
 - Public landing page (static, SEO metadata, sitemap, Open Graph image)
@@ -93,6 +94,7 @@ membership
   vesselId        uuid fk -> vessel.id
   role            enum('captain','crew') not null
   department      enum('bridge','interior','galley','deck','engineering') not null
+  notificationsSeenAt timestamptz default now()   -- newer notifications are unread
   createdAt       timestamptz default now()
 
 charter
@@ -150,6 +152,9 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Removing a crew member deletes their login. Expenses they logged stay, with their name and department; adding the
   same email again restores them. The captain can't be edited or removed.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
+- Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
+  pending); for crew, their own expenses once reviewed. Closing the bell's list marks them read. The open app checks
+  every 30 seconds.
 - FX: if `currency == baseCurrency`, `fxRate = 1`. Otherwise fetch the rate for `spentOn` (or the nearest earlier business day, which the API returns). If the API fails, show an error and do not save.
 - Charter summary (all in base currency):
   - `approved` = sum of `amountBaseMinor` where status = approved
@@ -228,3 +233,4 @@ NEXT_PUBLIC_APP_URL=
 
 - Crew change their own password (today they keep the captain's temporary one)
 - Limit repeated login attempts
+- Phone notifications while the app is closed (web push; needs the `web-push` package)

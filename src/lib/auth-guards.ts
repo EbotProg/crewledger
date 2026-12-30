@@ -20,6 +20,7 @@ export const getMember = cache(async (userId: string) => {
       userId: membership.userId,
       role: membership.role,
       department: membership.department,
+      notificationsSeenAt: membership.notificationsSeenAt,
       vesselId: vessel.id,
       vesselName: vessel.name,
       baseCurrency: vessel.baseCurrency,

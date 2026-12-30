@@ -145,6 +145,12 @@ export const membership = pgTable(
       .references(() => vessel.id),
     role: roleEnum("role").notNull(),
     department: departmentEnum("department").notNull(),
+    /** Anything newer than this is unread in the notification bell. */
+    notificationsSeenAt: timestamp("notifications_seen_at", {
+      withTimezone: true,
+    })
+      .notNull()
+      .defaultNow(),
     createdAt: createdAt(),
   },
   (table) => [index("membership_vessel_id_idx").on(table.vesselId)],
