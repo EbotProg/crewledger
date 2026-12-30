@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ExpenseFilters } from "@/components/expense-filters";
 import { ExpenseTable } from "@/components/expense-table";
+import { MarkViewed } from "@/components/notifications";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
 import { listCharters } from "@/lib/charters";
@@ -39,6 +40,7 @@ export default async function ExpensesPage({
 
   return (
     <>
+      <MarkViewed expenseIds={expenses.map((item) => item.id)} />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight">

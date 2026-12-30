@@ -12,7 +12,8 @@ export async function allowChime() {
 
 /** Two short rising notes, and a vibration on phones that support it. */
 export async function playChime() {
-  navigator.vibrate?.(200);
+  // Like sound, only allowed after a tap.
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200);
 
   const askedAt = Date.now();
   const audio = await allowChime();

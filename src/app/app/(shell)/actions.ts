@@ -5,7 +5,14 @@ import { and, eq, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { membership } from "@/db/schema";
 import { requireMember } from "@/lib/auth-guards";
-import { seenUpToSchema } from "@/lib/notifications";
+import { markRead, seenUpToSchema, viewedSchema } from "@/lib/notifications";
+
+/** Marks the notifications about expenses the member has just seen as read. */
+export async function markExpensesViewed(expenseIds: string[]) {
+  const member = await requireMember();
+  const parsed = viewedSchema.safeParse(expenseIds);
+  if (parsed.success) await markRead(member, parsed.data);
+}
 
 /** Marks everything up to the newest notification on screen as read. */
 export async function markNotificationsSeen(newest: string) {

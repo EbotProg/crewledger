@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { MarkViewed } from "@/components/notifications";
 import { ReviewButtons } from "@/components/review-buttons";
 import { requireCaptain } from "@/lib/auth-guards";
 import { CATEGORY_LABELS, DEPARTMENT_LABELS } from "@/lib/expense-options";
@@ -21,6 +22,7 @@ export default async function ApprovalsPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <MarkViewed expenseIds={pending.map((item) => item.id)} />
       <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
 
       {pending.length === 0 && (

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -14,7 +15,10 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { markNotificationsSeen } from "@/app/app/(shell)/actions";
+import {
+  markExpensesViewed,
+  markNotificationsSeen,
+} from "@/app/app/(shell)/actions";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,12 +49,22 @@ const notificationsSchema = z.object({
   ),
 });
 type Notifications = z.infer<typeof notificationsSchema>;
-type Popup = { item: Notifications["items"][number]; others: number };
+type Item = Notifications["items"][number];
+type Popup = { item: Item; others: number };
 
-const NotificationsContext = createContext<Notifications>({
+type NotificationsState = Notifications & {
+  /** Clears these at once on screen; saving that is up to the caller. */
+  clear: (items: Item[]) => void;
+};
+
+const NotificationsContext = createContext<NotificationsState>({
   pending: 0,
   items: [],
+  clear: () => undefined,
 });
+
+/** An expense can be news twice: when it is logged and when it is reviewed. */
+const keyOf = (item: Item) => `${item.id} ${item.at}`;
 
 type NotificationsProviderProps = {
   initial: Notifications;
@@ -69,6 +83,16 @@ export function NotificationsProvider({
   const pathname = usePathname();
   const router = useRouter();
   const [popup, setPopup] = useState<Popup>();
+  const [cleared, setCleared] = useState<ReadonlySet<string>>(new Set());
+  const clear = useCallback(
+    (items: Item[]) =>
+      setCleared((before) => new Set([...before, ...items.map(keyOf)])),
+    [],
+  );
+  const items = initial.items.map((item) => ({
+    ...item,
+    unread: item.unread && !cleared.has(keyOf(item)),
+  }));
   const newestKnown = useRef(initial.items[0]?.at ?? "");
 
   useEffect(() => {
@@ -129,7 +153,7 @@ export function NotificationsProvider({
   }, [popup]);
 
   return (
-    <NotificationsContext value={initial}>
+    <NotificationsContext value={{ pending: initial.pending, items, clear }}>
       {children}
       <div
         role="status"
@@ -173,18 +197,34 @@ export function usePendingCount() {
   return useContext(NotificationsContext).pending;
 }
 
+/**
+ * For pages that show expenses: seeing one there is as good as reading its
+ * notification in the bell.
+ */
+export function MarkViewed({ expenseIds }: { expenseIds: string[] }) {
+  const { items, clear } = useContext(NotificationsContext);
+
+  useEffect(() => {
+    const viewed = items.filter(
+      (item) => item.unread && expenseIds.includes(item.id),
+    );
+    if (viewed.length === 0) return;
+    clear(viewed);
+    // If this fails, they are simply unread again on the next visit.
+    markExpensesViewed(viewed.map((item) => item.id)).catch(() => undefined);
+  }, [items, expenseIds, clear]);
+
+  return null;
+}
+
 /** The bell in the header. Closing its list marks what it showed as read. */
 export function NotificationBell() {
-  const { items } = useContext(NotificationsContext);
-  // Clears the number at once, before the server's answer.
-  const [seenUpTo, setSeenUpTo] = useState("");
-  const isUnread = (item: Notifications["items"][number]) =>
-    item.unread && item.at > seenUpTo;
-  const unread = items.filter(isUnread).length;
+  const { items, clear } = useContext(NotificationsContext);
+  const unread = items.filter((item) => item.unread).length;
 
   function onOpenChange(open: boolean) {
     if (open || unread === 0) return;
-    setSeenUpTo(items[0].at);
+    clear(items);
     // If this fails, they are simply unread again on the next visit.
     markNotificationsSeen(items[0].at).catch(() => undefined);
   }
@@ -225,13 +265,13 @@ export function NotificationBell() {
               <span
                 className={cn(
                   "mt-1.5 size-2 shrink-0 rounded-full",
-                  isUnread(item) && "bg-teal",
+                  item.unread && "bg-teal",
                 )}
               />
               <span className="min-w-0 flex-1">
-                <span className={cn("block", isUnread(item) && "font-medium")}>
+                <span className={cn("block", item.unread && "font-medium")}>
                   {item.title}
-                  {isUnread(item) && <span className="sr-only"> (unread)</span>}
+                  {item.unread && <span className="sr-only"> (unread)</span>}
                 </span>
                 <span className="line-clamp-2 text-muted-foreground">
                   {item.detail}

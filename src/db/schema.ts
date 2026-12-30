@@ -232,6 +232,13 @@ export const expense = pgTable(
     rejectionReason: text("rejection_reason"),
     reviewedById: text("reviewed_by_id").references(() => user.id),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /**
+     * When the latest notification about this expense was read by seeing the
+     * expense itself: the captain's until the review, its creator's after it.
+     */
+    notificationReadAt: timestamp("notification_read_at", {
+      withTimezone: true,
+    }),
     createdAt: createdAt(),
   },
   (table) => [

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/back-link";
 import { DeleteExpenseButton } from "@/components/delete-expense-button";
+import { MarkViewed } from "@/components/notifications";
 import { ReviewButtons } from "@/components/review-buttons";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,7 @@ export default async function ExpensePage({
 
   return (
     <>
+      <MarkViewed expenseIds={[expense.id]} />
       <BackLink href="/app/expenses" label="All expenses" />
 
       <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">

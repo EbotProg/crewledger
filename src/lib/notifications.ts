@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -21,27 +21,30 @@ const columns = {
   rejectionReason: expense.rejectionReason,
   createdAt: expense.createdAt,
   reviewedAt: expense.reviewedAt,
+  notificationReadAt: expense.notificationReadAt,
   createdByName: user.name,
 };
 
 /** For the captain: what the crew logged. For crew: what was reviewed. */
+function concerns(member: Member) {
+  return and(
+    eq(expense.vesselId, member.vesselId),
+    member.role === "captain"
+      ? ne(expense.createdById, member.userId)
+      : and(
+          eq(expense.createdById, member.userId),
+          isNotNull(expense.reviewedAt),
+        ),
+  );
+}
+
 async function listItems(member: Member, locale: string) {
   const isCaptain = member.role === "captain";
   const rows = await db
     .select(columns)
     .from(expense)
     .innerJoin(user, eq(user.id, expense.createdById))
-    .where(
-      and(
-        eq(expense.vesselId, member.vesselId),
-        isCaptain
-          ? ne(expense.createdById, member.userId)
-          : and(
-              eq(expense.createdById, member.userId),
-              isNotNull(expense.reviewedAt),
-            ),
-      ),
-    )
+    .where(concerns(member))
     .orderBy(desc(isCaptain ? expense.createdAt : expense.reviewedAt))
     .limit(SHOWN);
 
@@ -62,6 +65,7 @@ async function listItems(member: Member, locale: string) {
       // Something the captain has already reviewed needs no attention.
       unread:
         at > member.notificationsSeenAt &&
+        !(row.notificationReadAt && row.notificationReadAt >= at) &&
         (!isCaptain || row.status === "pending"),
     };
   });
@@ -76,4 +80,13 @@ export async function getNotifications(member: Member) {
   return { pending, items };
 }
 
+/** Marks the notifications about these expenses as read. */
+export async function markRead(member: Member, expenseIds: string[]) {
+  await db
+    .update(expense)
+    .set({ notificationReadAt: new Date() })
+    .where(and(concerns(member), inArray(expense.id, expenseIds)));
+}
+
+export const viewedSchema = z.array(z.uuid()).min(1).max(SHOWN);
 export const seenUpToSchema = z.iso.datetime().transform((at) => new Date(at));
