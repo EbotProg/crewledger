@@ -43,6 +43,13 @@
       "when": 1798673057532,
       "tag": "0005_mute_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798712507033,
+      "tag": "0006_freezing_eternals",
+      "breakpoints": true
     }
   ]
 }

@@ -116,6 +116,7 @@ export async function listPendingExpenses(captain: Member) {
       ...listColumns,
       note: expense.note,
       receiptUrl: expense.receiptUrl,
+      noReceiptReason: expense.noReceiptReason,
       department: membership.department,
     })
     .from(expense)

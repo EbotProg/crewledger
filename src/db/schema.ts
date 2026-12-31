@@ -227,7 +227,9 @@ export const expense = pgTable(
     category: expenseCategoryEnum("category").notNull(),
     merchant: text("merchant"),
     note: text("note"),
-    receiptUrl: text("receipt_url").notNull(),
+    /** Null means there is no receipt, for the reason given. */
+    receiptUrl: text("receipt_url"),
+    noReceiptReason: text("no_receipt_reason"),
     status: expenseStatusEnum("status").notNull().default("pending"),
     rejectionReason: text("rejection_reason"),
     reviewedById: text("reviewed_by_id").references(() => user.id),
@@ -245,5 +247,9 @@ export const expense = pgTable(
     index("expense_vessel_id_spent_on_idx").on(table.vesselId, table.spentOn),
     index("expense_charter_id_idx").on(table.charterId),
     index("expense_created_by_id_idx").on(table.createdById),
+    check(
+      "expense_receipt_or_reason",
+      sql`(${table.receiptUrl} is null) <> (${table.noReceiptReason} is null)`,
+    ),
   ],
 );

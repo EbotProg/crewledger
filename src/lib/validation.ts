@@ -96,6 +96,13 @@ export const expenseSchema = z
     charterId: z.union([z.uuid(), z.literal(NO_CHARTER)], "Choose a charter."),
     merchant: z.string().trim().max(120, "Use at most 120 characters."),
     note: z.string().trim().max(1000, "Use at most 1000 characters."),
+    /** Null when there is a photo of the receipt. */
+    noReceiptReason: z
+      .string()
+      .trim()
+      .min(1, "Say why there is no receipt.")
+      .max(300, "Use at most 300 characters.")
+      .nullable(),
   })
   .refine(
     ({ amount, currency }) =>

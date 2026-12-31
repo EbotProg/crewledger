@@ -58,6 +58,7 @@ export default async function EditExpensePage({
           charterId: expense.charterId ?? NO_CHARTER,
           merchant: expense.merchant ?? "",
           note: expense.note ?? "",
+          noReceiptReason: expense.noReceiptReason,
         },
       }}
     />

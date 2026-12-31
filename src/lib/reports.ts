@@ -26,6 +26,7 @@ const COLUMNS = [
   "status",
   "charter",
   "receipt_url",
+  "no_receipt_reason",
 ];
 
 /** Report rows, header first. Rejected expenses are included, marked as such. */
@@ -66,7 +67,8 @@ async function reportRows(
       STATUS_LABELS[item.status],
       charterName ?? "",
       // Photos are private, so link to the app, which checks who is asking.
-      `${origin}/api/receipts/${item.id}`,
+      item.receiptUrl ? `${origin}/api/receipts/${item.id}` : "",
+      item.noReceiptReason ?? "",
     ]),
   ];
 }

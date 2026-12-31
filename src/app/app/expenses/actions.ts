@@ -115,23 +115,40 @@ async function findReceipt(member: Member, uploadedUrl: string) {
     : null;
 }
 
+/**
+ * The photo to save with an expense: null when a reason is given instead, or
+ * undefined when it should have one but does not.
+ */
+async function chooseReceipt(
+  member: Member,
+  { noReceiptReason }: { noReceiptReason: string | null },
+  uploadedUrl?: string,
+  savedUrl?: string | null,
+) {
+  if (noReceiptReason) return null;
+  if (!uploadedUrl) return savedUrl ?? undefined;
+  return (await findReceipt(member, uploadedUrl)) ?? undefined;
+}
+
 /** A leftover photo is not worth failing a save or a delete for. */
-async function deleteReceipt(url: string) {
+async function deleteReceipt(url: string | null) {
+  if (!url) return;
   await del(url).catch((error: unknown) => {
     console.error("Could not delete receipt photo", error);
   });
 }
 
+/** Needs either an uploaded photo or, in `values`, a reason for having none. */
 export async function createExpense(
   values: ExpenseValues,
-  uploadedUrl: string,
+  uploadedUrl?: string,
 ): Promise<ActionError> {
   const member = await requireMember();
 
   const prepared = await prepareFields(member, values);
   if (!prepared.fields) return { error: prepared.error };
-  const receiptUrl = await findReceipt(member, uploadedUrl);
-  if (!receiptUrl) return { error: MISSING_RECEIPT };
+  const receiptUrl = await chooseReceipt(member, prepared.fields, uploadedUrl);
+  if (receiptUrl === undefined) return { error: MISSING_RECEIPT };
 
   const [created] = await db
     .insert(expense)
@@ -163,10 +180,13 @@ export async function updateExpense(
 
   const prepared = await prepareFields(member, values, saved);
   if (!prepared.fields) return { error: prepared.error };
-  const receiptUrl = newUploadedUrl
-    ? await findReceipt(member, newUploadedUrl)
-    : saved.receiptUrl;
-  if (!receiptUrl) return { error: MISSING_RECEIPT };
+  const receiptUrl = await chooseReceipt(
+    member,
+    prepared.fields,
+    newUploadedUrl,
+    saved.receiptUrl,
+  );
+  if (receiptUrl === undefined) return { error: MISSING_RECEIPT };
 
   // Checked again here: the captain may have reviewed it in the meantime.
   const [updated] = await db

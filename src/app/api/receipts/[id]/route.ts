@@ -13,7 +13,7 @@ export async function GET(
 
   const { id } = await params;
   const row = await getExpense(member, id);
-  if (!row) return new Response("Not found.", { status: 404 });
+  if (!row?.expense.receiptUrl) return new Response("Not found.", { status: 404 });
 
   const receipt = await get(row.expense.receiptUrl, { access: "private" });
   if (receipt?.statusCode !== 200) {

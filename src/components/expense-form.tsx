@@ -37,7 +37,7 @@ type ExpenseFormProps = {
   uploadFolder: string;
   locale: string;
   /** Set when editing an expense instead of logging a new one. */
-  editing?: { id: string; photo: string; values: ExpenseValues };
+  editing?: { id: string; photo: string | null; values: ExpenseValues };
 };
 
 /** `file` is missing for the photo an edited expense already has. */
@@ -70,29 +70,38 @@ export function ExpenseForm({
   editing,
 }: ExpenseFormProps) {
   const [photo, setPhoto] = useState<Photo | undefined>(
-    editing && { preview: editing.photo },
+    editing?.photo ? { preview: editing.photo } : undefined,
   );
   const [photoError, setPhotoError] = useState<string>();
   const [canPreview, setCanPreview] = useState(true);
   // Starts when the photo is chosen, so it is usually done before saving.
   const currentUpload = useRef<{ file: File; url: Promise<string> }>(undefined);
 
-  const { control, formState, handleSubmit, register, setError, setValue } =
-    useForm<ExpenseValues>({
-      resolver: zodResolver(expenseSchema),
-      defaultValues: editing?.values ?? {
-        amount: "",
-        currency: baseCurrency,
-        spentOn: "",
-        charterId: defaultCharterId,
-        merchant: "",
-        note: "",
-      },
-    });
-  const [amount, currency, spentOn] = useWatch({
+  const {
+    clearErrors,
     control,
-    name: ["amount", "currency", "spentOn"],
+    formState,
+    handleSubmit,
+    register,
+    setError,
+    setValue,
+  } = useForm<ExpenseValues>({
+    resolver: zodResolver(expenseSchema),
+    defaultValues: editing?.values ?? {
+      amount: "",
+      currency: baseCurrency,
+      spentOn: "",
+      charterId: defaultCharterId,
+      merchant: "",
+      note: "",
+      noReceiptReason: null,
+    },
   });
+  const [amount, currency, spentOn, noReceiptReason] = useWatch({
+    control,
+    name: ["amount", "currency", "spentOn", "noReceiptReason"],
+  });
+  const hasReceipt = noReceiptReason === null;
   const { errors, isSubmitting } = formState;
 
   // Today's date depends on the phone's clock, so set it after the page loads.
@@ -133,11 +142,11 @@ export function ExpenseForm({
   }
 
   async function save(values: ExpenseValues) {
-    if (!photo) return;
+    if (hasReceipt && !photo) return;
     let newUrl: string | undefined;
     try {
       setPhotoError(undefined);
-      if (photo.file) {
+      if (hasReceipt && photo?.file) {
         newUrl = await (currentUpload.current?.file === photo.file
           ? currentUpload.current.url
           : startUpload(photo.file));
@@ -148,7 +157,7 @@ export function ExpenseForm({
 
     let result: ActionError | undefined;
     if (editing) result = await updateExpense(editing.id, values, newUrl);
-    else if (newUrl) result = await createExpense(values, newUrl);
+    else result = await createExpense(values, newUrl);
     if (result?.error) setError("root", { message: result.error });
   }
 
@@ -158,7 +167,8 @@ export function ExpenseForm({
         method="post"
         noValidate
         onSubmit={(event) => {
-          if (!photo) setPhotoError("Add a photo of the receipt.");
+          if (hasReceipt && !photo)
+            setPhotoError("Add a photo of the receipt.");
           void handleSubmit(save)(event);
         }}
         className="mx-auto flex w-full max-w-md flex-1 flex-col bg-background shadow-soft"
@@ -177,61 +187,101 @@ export function ExpenseForm({
         </header>
 
         <div className="flex-1 space-y-6 px-4 py-5">
-          <div className="space-y-2">
-            <input
-              id="receipt"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="peer sr-only"
-              onChange={onPhotoChosen}
-            />
-            <label
-              htmlFor="receipt"
-              className="relative flex h-52 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-input bg-sand text-center peer-focus-visible:ring-3 peer-focus-visible:ring-ring"
-            >
-              {photo ? (
-                <>
-                  {canPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photo.preview}
-                      alt="Receipt preview"
-                      className="size-full object-cover"
-                      onError={() => setCanPreview(false)}
-                    />
-                  ) : (
-                    <span className="max-w-full truncate px-4 pb-8 text-sm">
-                      {photo.file?.name ?? "Receipt photo saved"}
-                    </span>
-                  )}
-                  <span className="absolute bottom-3 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground">
-                    Retake photo
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="flex size-14 items-center justify-center rounded-full bg-teal text-teal-foreground">
-                    <Camera className="size-6" aria-hidden="true" />
-                  </span>
-                  <span className="text-base font-semibold">
-                    Take photo of receipt
-                  </span>
-                </>
-              )}
-            </label>
-            <label className="flex h-11 cursor-pointer items-center justify-center rounded-lg text-sm text-muted-foreground underline underline-offset-4 focus-within:ring-3 focus-within:ring-ring">
-              or choose one from your phone
+          {hasReceipt ? (
+            <div className="space-y-2">
               <input
-                id="receipt-library"
+                id="receipt"
                 type="file"
-                accept="image/*,.heic"
-                className="sr-only"
+                accept="image/*"
+                capture="environment"
+                className="peer sr-only"
                 onChange={onPhotoChosen}
               />
-            </label>
-            <FieldError>{photoError}</FieldError>
-          </div>
+              <label
+                htmlFor="receipt"
+                className="relative flex h-52 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-input bg-sand text-center peer-focus-visible:ring-3 peer-focus-visible:ring-ring"
+              >
+                {photo ? (
+                  <>
+                    {canPreview ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={photo.preview}
+                        alt="Receipt preview"
+                        className="size-full object-cover"
+                        onError={() => setCanPreview(false)}
+                      />
+                    ) : (
+                      <span className="max-w-full truncate px-4 pb-8 text-sm">
+                        {photo.file?.name ?? "Receipt photo saved"}
+                      </span>
+                    )}
+                    <span className="absolute bottom-3 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground">
+                      Retake photo
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex size-14 items-center justify-center rounded-full bg-teal text-teal-foreground">
+                      <Camera className="size-6" aria-hidden="true" />
+                    </span>
+                    <span className="text-base font-semibold">
+                      Take photo of receipt
+                    </span>
+                  </>
+                )}
+              </label>
+              <label className="flex h-11 cursor-pointer items-center justify-center rounded-lg text-sm text-muted-foreground underline underline-offset-4 focus-within:ring-3 focus-within:ring-ring">
+                or choose one from your phone
+                <input
+                  id="receipt-library"
+                  type="file"
+                  accept="image/*,.heic"
+                  className="sr-only"
+                  onChange={onPhotoChosen}
+                />
+              </label>
+              <FieldError>{photoError}</FieldError>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 w-full text-muted-foreground"
+                onClick={() => {
+                  setPhotoError(undefined);
+                  setValue("noReceiptReason", "");
+                }}
+              >
+                I don&apos;t have a receipt
+              </Button>
+            </div>
+          ) : (
+            <Field data-invalid={!!errors.noReceiptReason}>
+              <FieldLabel htmlFor="noReceiptReason">
+                Why is there no receipt?
+              </FieldLabel>
+              <Textarea
+                {...register("noReceiptReason")}
+                id="noReceiptReason"
+                rows={3}
+                placeholder="e.g. Cash tip, or the receipt was lost"
+                aria-invalid={!!errors.noReceiptReason}
+                className="text-base"
+              />
+              <FieldError errors={[errors.noReceiptReason]} />
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                onClick={() => {
+                  clearErrors("noReceiptReason");
+                  setValue("noReceiptReason", null);
+                }}
+              >
+                <Camera aria-hidden="true" />
+                Add a photo instead
+              </Button>
+            </Field>
+          )}
 
           <Field data-invalid={!!errors.amount}>
             <FieldLabel htmlFor="amount">Amount</FieldLabel>

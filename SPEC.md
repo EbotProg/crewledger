@@ -52,8 +52,11 @@ One user belongs to one vessel in the MVP (table supports more later).
 - Public landing page (static, SEO metadata, sitemap, Open Graph image)
 - Seed script with demo data
 
+### After the MVP (branch `offline`, M8 to M11 in §12)
+- Expenses without a receipt, with a reason
+- Offline mode: logging, then handing over to the captain by QR code; the plan is in §14
+
 ### Not now (do NOT build; add ideas to the bottom of this file)
-- Offline mode / sync
 - PDF export
 - Email invites, password reset emails
 - Multiple vessels per user, management-company accounts
@@ -129,7 +132,8 @@ expense
   category        enum(see below) not null
   merchant        text                     -- optional
   note            text
-  receiptUrl      text not null
+  receiptUrl      text                     -- NULL = no receipt; then noReceiptReason is required
+  noReceiptReason text                     -- set only when there is no receipt
   status          enum('pending','approved','rejected') default 'pending'
   rejectionReason text
   reviewedById    text fk -> user.id
@@ -152,6 +156,8 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Crew can edit/delete their own expense only while it is `pending`.
 - Removing a crew member deletes their login. Expenses they logged stay, with their name and department; adding the
   same email again restores them. The captain can't be edited or removed.
+- An expense has either a receipt photo or a reason for having none, never both. The captain sees "No receipt" and the
+  reason before deciding.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
   pending); for crew, their own expenses once reviewed. Closing the bell's list marks them all read, and
@@ -191,7 +197,7 @@ API (route handlers, for file downloads):
 - `GET /api/export/charter/[id]` → CSV
 - `GET /api/export/month?m=YYYY-MM` → CSV
 
-CSV columns: `date, crew_member, department, category, merchant, note, amount, currency, fx_rate, amount_base, base_currency, status, charter, receipt_url`
+CSV columns: `date, crew_member, department, category, merchant, note, amount, currency, fx_rate, amount_base, base_currency, status, charter, receipt_url, no_receipt_reason`
 
 ## 10. Non-functional
 
@@ -223,6 +229,10 @@ NEXT_PUBLIC_APP_URL=
 | M5 | Approvals + crew management | Demo flow steps 2 and 6 work |
 | M6 | CSV exports | Demo flow steps 8–9 work |
 | M7 | Landing page + SEO + seed script + deploy to Vercel | Live URL, whole demo flow works in production |
+| M8 | No receipt: a reason instead of the photo | Captain sees "No receipt" and the reason in Approvals; the CSV shows it |
+| M9 | Offline logging (§14, step 1) | An expense logged with the internet off is sent once, with its photo, when it is back |
+| M10 | Phone-to-phone test page (§14, step 2) | We know which phones and networks can send a photo directly |
+| M11 | Send to captain (§14, step 3) | The captain scans a crew member's code offline and sees the expenses and new totals |
 
 ## 13. Seed data (`pnpm db:seed`)
 
@@ -236,9 +246,7 @@ NEXT_PUBLIC_APP_URL=
 - Crew change their own password (today they keep the captain's temporary one)
 - Limit repeated login attempts
 - Phone notifications while the app is closed (web push; needs the `web-push` package)
-- Expense without a receipt (lost, or never given): the crew member gives a reason, the captain sees "No receipt"
-  before deciding, and the CSV shows it
-- Offline mode, in this order. No phone app needed; ask crews first how often they are really offline.
+- Offline mode (being built as M9 to M11), in this order. No phone app needed; ask crews first how often they are really offline.
   1. **Offline logging.** The app opens without internet once it has been opened and logged in online. Expenses and
      photos are saved on the phone as "Waiting to send" and sent when it is back online (on iPhone, only while the app
      is open). The id is made on the phone, so nothing is saved twice. The captain sees the last downloaded charter

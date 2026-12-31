@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/back-link";
 import { DeleteExpenseButton } from "@/components/delete-expense-button";
+import { NoReceipt } from "@/components/no-receipt";
 import { MarkViewed } from "@/components/notifications";
 import { ReviewButtons } from "@/components/review-buttons";
 import { StatusBadge } from "@/components/status-badge";
@@ -77,20 +78,24 @@ export default async function ExpensePage({
       <BackLink href="/app/expenses" label="All expenses" />
 
       <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">
-        <a
-          href={photo}
-          target="_blank"
-          className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-3 text-sm font-medium underline-offset-4 hover:underline"
-        >
-          {/* Needs the session cookie, which the image optimizer does not send. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={photo}
-            alt="Receipt"
-            className="max-h-[28rem] min-h-40 w-full rounded-xl bg-sand object-contain md:max-h-[40rem]"
-          />
-          Open full size
-        </a>
+        {photo ? (
+          <a
+            href={photo}
+            target="_blank"
+            className="flex flex-col items-center gap-3 rounded-2xl border bg-card p-3 text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {/* Needs the session cookie, which the image optimizer does not send. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo}
+              alt="Receipt"
+              className="max-h-[28rem] min-h-40 w-full rounded-xl bg-sand object-contain md:max-h-[40rem]"
+            />
+            Open full size
+          </a>
+        ) : (
+          <NoReceipt reason={expense.noReceiptReason} />
+        )}
 
         <div className="rounded-2xl border bg-card p-5 md:p-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
