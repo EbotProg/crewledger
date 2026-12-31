@@ -236,3 +236,26 @@ NEXT_PUBLIC_APP_URL=
 - Crew change their own password (today they keep the captain's temporary one)
 - Limit repeated login attempts
 - Phone notifications while the app is closed (web push; needs the `web-push` package)
+- Expense without a receipt (lost, or never given): the crew member gives a reason, the captain sees "No receipt"
+  before deciding, and the CSV shows it
+- Offline mode, in this order. No phone app needed; ask crews first how often they are really offline.
+  1. **Offline logging.** The app opens without internet once it has been opened and logged in online. Expenses and
+     photos are saved on the phone as "Waiting to send" and sent when it is back online (on iPhone, only while the app
+     is open). The id is made on the phone, so nothing is saved twice. The captain sees the last downloaded charter
+     totals. Foreign amounts are estimates from the last downloaded rates until the server sets the `spentOn` rate.
+  2. **Phone-to-phone test.** A small test page sends one photo between two phones with the internet off (WebRTC, paired
+     by QR code). Try iPhone and Android in both directions, on a phone hotspot without mobile signal and on the
+     yacht's Wi-Fi (guest networks may keep devices apart). Also try whether one scan is enough. Step 3 sends photos
+     only if this works.
+  3. **Send to captain.** Both phones are on the same Wi-Fi or hotspot; no internet needed.
+     - Crew: one "Send to captain" button on Expenses, for everything unsent, shown only when there is something to
+       send. It shows a QR code with the expense details (several codes if there are many).
+     - Captain: one "Scan crew" button on Approvals, which opens the camera in the app. After the scan the details are
+       there and the totals are updated.
+     - The captain's phone then shows a QR code for the crew member to scan. That connects the phones, and the photos
+       are sent with progress ("3 of 5 photos").
+     - If the connection fails, the captain still has the details; crew show the photos on their own phone.
+     - The captain approves or rejects as usual. Decisions wait on the captain's phone until the expense reaches the
+       server, and are refused if the amount changed since. The server never trusts a scanned expense as saved.
+  - To solve: unsent data is lost with the phone; iPhones may delete it if the app is not on the home screen; a charter
+    closed before its last expenses arrive; someone logged out or removed with unsent expenses.
