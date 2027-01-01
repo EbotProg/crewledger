@@ -153,6 +153,8 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Removing a crew member deletes their login. Expenses they logged stay, with their name and department; adding the
   same email again restores them. The captain can't be edited or removed.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
+- The captain can undo an approval or a rejection, from the expense's own page. The expense is pending again, its creator
+  can correct or delete it, and it needs a new decision. Not while its charter is closed: reopen the charter first.
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
   pending); for crew, their own expenses once reviewed. Closing the bell's list marks them all read, and
   seeing the expense itself (Approvals, Expenses or its own page) marks that one read. The open app checks
