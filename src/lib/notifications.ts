@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -25,7 +25,7 @@ const columns = {
   createdByName: user.name,
 };
 
-/** For the captain: what the crew logged. For crew: what was reviewed. */
+/** For the captain: what the crew logged. For crew: what was decided or undone. */
 function concerns(member: Member) {
   return and(
     eq(expense.vesselId, member.vesselId),
@@ -52,21 +52,26 @@ async function listItems(member: Member, locale: string) {
     const at = (!isCaptain && row.reviewedAt) || row.createdAt;
     const amount = formatMoney(row.amountMinor, row.currency, locale);
     const what = row.merchant || CATEGORY_LABELS[row.category];
+    const isUndone = !isCaptain && row.status === "pending";
     return {
       id: row.id,
       title: isCaptain
         ? `${row.createdByName} logged ${amount}`
-        : `${amount} ${row.status}`,
+        : isUndone
+          ? `${amount} is pending again`
+          : `${amount} ${row.status}`,
       detail:
         row.rejectionReason && !isCaptain
           ? `${what}: ${row.rejectionReason}`
-          : what,
+          : isUndone
+            ? `${what}: the captain undid the decision, so you can correct it`
+            : what,
       at: at.toISOString(),
-      // Something the captain has already reviewed needs no attention.
+      // What the captain has already decided, or undone, is no news to them.
       unread:
         at > member.notificationsSeenAt &&
         !(row.notificationReadAt && row.notificationReadAt >= at) &&
-        (!isCaptain || row.status === "pending"),
+        (!isCaptain || row.reviewedAt === null),
     };
   });
 }
@@ -85,7 +90,14 @@ export async function markRead(member: Member, expenseIds: string[]) {
   await db
     .update(expense)
     .set({ notificationReadAt: new Date() })
-    .where(and(concerns(member), inArray(expense.id, expenseIds)));
+    .where(
+      and(
+        concerns(member),
+        inArray(expense.id, expenseIds),
+        // After a decision the time is its creator's: see the schema.
+        member.role === "captain" ? isNull(expense.reviewedAt) : undefined,
+      ),
+    );
 }
 
 export const viewedSchema = z.array(z.uuid()).min(1).max(SHOWN);

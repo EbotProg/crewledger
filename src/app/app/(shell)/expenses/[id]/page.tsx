@@ -35,9 +35,10 @@ export default async function ExpensePage({
   const locale = await getLocale();
   const isForeign = expense.currency !== member.baseCurrency;
   const photo = receiptSrc(expense);
+  const isReviewed = expense.status !== "pending";
   const canChange = canChangeExpense(expense, member.userId);
 
-  const details: [label: string, value: string | null][] = [
+  const details: [label: string, value: string | null | false][] = [
     [
       `In ${member.baseCurrency}`,
       isForeign
@@ -61,10 +62,11 @@ export default async function ExpensePage({
         ? `${row.createdByName}, ${DEPARTMENT_LABELS[row.department]}`
         : row.createdByName,
     ],
-    ["Reviewed by", row.reviewerName],
+    ["Reviewed by", isReviewed ? row.reviewerName : null],
     [
       "Reviewed on",
-      expense.reviewedAt &&
+      isReviewed &&
+        expense.reviewedAt &&
         formatDate(expense.reviewedAt.toISOString().slice(0, 10), locale),
     ],
   ];
