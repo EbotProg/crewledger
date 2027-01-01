@@ -82,8 +82,9 @@ export async function undoReview(id: string): Promise<ActionError | undefined> {
     .set({
       status: "pending",
       rejectionReason: null,
-      reviewedById: null,
-      reviewedAt: null,
+      reviewedById: captain.userId,
+      // Tells its creator: see `listItems` in lib/notifications.ts.
+      reviewedAt: new Date(),
     })
     .where(
       and(

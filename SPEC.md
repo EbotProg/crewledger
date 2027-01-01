@@ -160,9 +160,9 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
   reason before deciding.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
 - The captain can undo an approval or a rejection, from the expense's own page. The expense is pending again, its creator
-  can correct or delete it, and it needs a new decision. Not while its charter is closed: reopen the charter first.
+  is notified and can correct or delete it, and it needs a new decision. Not while its charter is closed: reopen the charter first.
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
-  pending); for crew, their own expenses once reviewed. Closing the bell's list marks them all read, and
+  pending); for crew, their own expenses once reviewed, or when the captain undoes a decision. Closing the bell's list marks them all read, and
   seeing the expense itself (Approvals, Expenses or its own page) marks that one read. The open app checks
   every 2 seconds, or every 30 after 5 minutes without a touch (each check costs about 80 ms of CPU, and Vercel Hobby
   includes 4 CPU hours a month: roughly 100 hours of active use, all users together); news pops up with a short sound.

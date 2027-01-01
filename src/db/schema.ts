@@ -233,6 +233,7 @@ export const expense = pgTable(
     status: expenseStatusEnum("status").notNull().default("pending"),
     rejectionReason: text("rejection_reason"),
     reviewedById: text("reviewed_by_id").references(() => user.id),
+    /** Also set when a decision is undone: pending with a time means undone. */
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     /**
      * When the latest notification about this expense was read by seeing the
