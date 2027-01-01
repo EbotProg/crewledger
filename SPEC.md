@@ -75,7 +75,7 @@ One user belongs to one vessel in the MVP (table supports more later).
 | Validation | zod |
 | Files | Vercel Blob (receipt images) |
 | FX rates | Frankfurter API (free, ECB rates, no key) — base URL in env `FX_API_BASE`; verify current URL at frankfurter.dev |
-| Hosting | Vercel Hobby |
+| Hosting | Vercel Hobby, functions in Frankfurt (`vercel.json`), next to the database |
 | Package manager | pnpm |
 
 ## 7. Data model
@@ -162,7 +162,8 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
   pending); for crew, their own expenses once reviewed. Closing the bell's list marks them all read, and
   seeing the expense itself (Approvals, Expenses or its own page) marks that one read. The open app checks
-  every 30 seconds; news pops up with a short sound.
+  every 2 seconds, or every 30 after 5 minutes without a touch (each check costs about 80 ms of CPU, and Vercel Hobby
+  includes 4 CPU hours a month: roughly 100 hours of active use, all users together); news pops up with a short sound.
 - FX: if `currency == baseCurrency`, `fxRate = 1`. Otherwise fetch the rate for `spentOn` (or the nearest earlier business day, which the API returns). If the API fails, show an error and do not save.
 - Charter summary (all in base currency):
   - `approved` = sum of `amountBaseMinor` where status = approved

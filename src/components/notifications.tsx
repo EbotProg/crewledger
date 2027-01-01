@@ -31,7 +31,10 @@ import {
 import { allowChime, playChime } from "@/lib/chime";
 import { cn } from "@/lib/utils";
 
-const CHECK_EVERY_MS = 30_000;
+/** Fast while someone is using the app, slow when it is only left open. */
+const CHECK_EVERY_MS = 2_000;
+const IDLE_CHECK_EVERY_MS = 30_000;
+const IDLE_AFTER_MS = 5 * 60_000;
 const POPUP_MS = 8_000;
 
 const notificationsSchema = z.object({
@@ -68,6 +71,8 @@ const keyOf = (item: Item) => `${item.id} ${item.at}`;
 
 type NotificationsProviderProps = {
   initial: Notifications;
+  /** Someone is filling in a form: only announce, never refresh or leave. */
+  isForm?: boolean;
   children: ReactNode;
 };
 
@@ -78,6 +83,7 @@ type NotificationsProviderProps = {
  */
 export function NotificationsProvider({
   initial,
+  isForm = false,
   children,
 }: NotificationsProviderProps) {
   const pathname = usePathname();
@@ -94,20 +100,46 @@ export function NotificationsProvider({
     unread: item.unread && !cleared.has(keyOf(item)),
   }));
   const newestKnown = useRef(initial.items[0]?.at ?? "");
+  const lastUsedAt = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let isChecking = false;
+
+    /** Waits for the answer before planning the next check. */
+    async function run() {
+      if (isChecking) return;
+      isChecking = true;
+      clearTimeout(timer);
+      await check();
+      isChecking = false;
+      // Coming back to the app starts the checks again.
+      if (controller.signal.aborted || document.hidden) return;
+      const isIdle = Date.now() - lastUsedAt.current > IDLE_AFTER_MS;
+      timer = setTimeout(run, isIdle ? IDLE_CHECK_EVERY_MS : CHECK_EVERY_MS);
+    }
+
+    function onUse() {
+      const wasIdle = Date.now() - lastUsedAt.current > IDLE_AFTER_MS;
+      lastUsedAt.current = Date.now();
+      if (wasIdle) void run();
+    }
+
+    function onReturn() {
+      lastUsedAt.current = Date.now();
+      void run();
+    }
 
     async function check() {
-      if (document.visibilityState === "hidden") return;
+      if (document.hidden) return;
       try {
         const response = await fetch("/api/notifications", {
           signal: controller.signal,
         });
         if (!response.ok) return;
         const latest = notificationsSchema.parse(await response.json());
-        if (JSON.stringify(latest) === JSON.stringify(initial)) return;
-
+        // First, as a refresh may already have brought news into the page.
         const news = latest.items.filter(
           (item) => item.unread && item.at > newestKnown.current,
         );
@@ -117,6 +149,8 @@ export function NotificationsProvider({
           // No sound on this device: the pop-up is enough.
           playChime().catch(() => undefined);
         }
+        if (isForm) return;
+        if (JSON.stringify(latest) === JSON.stringify(initial)) return;
         // Brings a new `initial`, and lists that match it.
         router.refresh();
       } catch {
@@ -124,17 +158,22 @@ export function NotificationsProvider({
       }
     }
 
-    void check();
-    const timer = setInterval(check, CHECK_EVERY_MS);
-    window.addEventListener("focus", check);
-    document.addEventListener("visibilitychange", check);
+    // A page change or fresh news: someone is here, or there is a reason to be.
+    onReturn();
+    const uses = ["pointerdown", "keydown", "scroll"] as const;
+    uses.forEach((use) =>
+      window.addEventListener(use, onUse, { passive: true }),
+    );
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
     return () => {
       controller.abort();
-      clearInterval(timer);
-      window.removeEventListener("focus", check);
-      document.removeEventListener("visibilitychange", check);
+      clearTimeout(timer);
+      uses.forEach((use) => window.removeEventListener(use, onUse));
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
     };
-  }, [pathname, initial, router]);
+  }, [pathname, initial, isForm, router]);
 
   useEffect(() => {
     const allow = () => void allowChime().catch(() => undefined);
@@ -161,21 +200,19 @@ export function NotificationsProvider({
       >
         {popup && (
           <div className="pointer-events-auto flex w-full max-w-sm animate-in items-start gap-1 rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 fade-in-0 slide-in-from-top-2">
-            <Link
-              href={`/app/expenses/${popup.item.id}`}
-              onClick={() => setPopup(undefined)}
-              className="min-w-0 flex-1 rounded-md px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
-            >
-              <span className="block font-medium">{popup.item.title}</span>
-              <span className="line-clamp-2 text-muted-foreground">
-                {popup.item.detail}
-              </span>
-              {popup.others > 0 && (
-                <span className="block text-xs text-muted-foreground">
-                  and {popup.others} more
-                </span>
-              )}
-            </Link>
+            {isForm ? (
+              <div className="min-w-0 flex-1 px-3 py-2 text-sm">
+                <PopupText {...popup} />
+              </div>
+            ) : (
+              <Link
+                href={`/app/expenses/${popup.item.id}`}
+                onClick={() => setPopup(undefined)}
+                className="min-w-0 flex-1 rounded-md px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              >
+                <PopupText {...popup} />
+              </Link>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -189,6 +226,20 @@ export function NotificationsProvider({
         )}
       </div>
     </NotificationsContext>
+  );
+}
+
+function PopupText({ item, others }: Popup) {
+  return (
+    <>
+      <span className="block font-medium">{item.title}</span>
+      <span className="line-clamp-2 text-muted-foreground">{item.detail}</span>
+      {others > 0 && (
+        <span className="block text-xs text-muted-foreground">
+          and {others} more
+        </span>
+      )}
+    </>
   );
 }
 
