@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { upload } from "@vercel/blob/client";
 import { format } from "date-fns";
 import { ArrowLeft, Camera } from "lucide-react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
@@ -22,12 +22,38 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_LABELS, NO_CHARTER } from "@/lib/expense-options";
+import { putUnsent, type UnsentExpense } from "@/lib/phone-store";
 import { prepareReceipt } from "@/lib/prepare-receipt";
+import {
+  ConnectionError,
+  isReachable,
+  uploadReceipt,
+} from "@/lib/upload-receipt";
 import {
   type ActionError,
   expenseSchema,
   type ExpenseValues,
 } from "@/lib/validation";
+
+/** A new expense, which can be saved on the phone when there is no internet. */
+type NewProps = {
+  newId: string;
+  userId: string;
+  /** Set when correcting one that is already waiting on the phone. */
+  unsent?: UnsentExpense;
+  /** Set when the app was opened without internet: do not try the server. */
+  offlineRates?: Record<string, string>;
+  homeHref: string;
+  onKept: () => void;
+  editing?: undefined;
+};
+
+/** An expense that is already on the server. */
+type EditProps = {
+  editing: { id: string; photo: string | null; values: ExpenseValues };
+  unsent?: undefined;
+  offlineRates?: undefined;
+};
 
 type ExpenseFormProps = {
   baseCurrency: string;
@@ -36,46 +62,37 @@ type ExpenseFormProps = {
   defaultCharterId: string;
   uploadFolder: string;
   locale: string;
-  /** Set when editing an expense instead of logging a new one. */
-  editing?: { id: string; photo: string | null; values: ExpenseValues };
-};
+} & (NewProps | EditProps);
 
 /** `file` is missing for the photo an edited expense already has. */
 type Photo = { file?: File; preview: string };
 
-/** Uploads the photo straight to Vercel Blob and returns its URL. */
-async function uploadReceipt(file: File, folder: string): Promise<string> {
-  const receipt = await prepareReceipt(file);
-  const extension = receipt.type.split("/")[1];
-  try {
-    const { url } = await upload(`${folder}receipt.${extension}`, receipt, {
-      access: "private",
-      contentType: receipt.type,
-      handleUploadUrl: "/api/receipts/upload",
-    });
-    return url;
-  } catch (error) {
-    console.error("Receipt upload failed", error);
-    throw new Error("Could not upload the photo. Check your connection.");
-  }
+function firstPhoto({ editing, unsent }: ExpenseFormProps): Photo | undefined {
+  if (editing?.photo) return { preview: editing.photo };
+  if (!unsent?.photo) return undefined;
+  const { bytes, type } = unsent.photo;
+  const file = new File([bytes], "Receipt photo", { type });
+  return { file, preview: URL.createObjectURL(file) };
 }
 
-export function ExpenseForm({
-  baseCurrency,
-  currencies,
-  charters,
-  defaultCharterId,
-  uploadFolder,
-  locale,
-  editing,
-}: ExpenseFormProps) {
-  const [photo, setPhoto] = useState<Photo | undefined>(
-    editing?.photo ? { preview: editing.photo } : undefined,
-  );
+export function ExpenseForm(props: ExpenseFormProps) {
+  const {
+    baseCurrency,
+    currencies,
+    charters,
+    defaultCharterId,
+    uploadFolder,
+    locale,
+    editing,
+    unsent,
+    offlineRates,
+  } = props;
+  const [photo, setPhoto] = useState(() => firstPhoto(props));
   const [photoError, setPhotoError] = useState<string>();
   const [canPreview, setCanPreview] = useState(true);
   // Starts when the photo is chosen, so it is usually done before saving.
   const currentUpload = useRef<{ file: File; url: Promise<string> }>(undefined);
+  const savedValues = editing?.values ?? unsent?.values;
 
   const {
     clearErrors,
@@ -87,7 +104,7 @@ export function ExpenseForm({
     setValue,
   } = useForm<ExpenseValues>({
     resolver: zodResolver(expenseSchema),
-    defaultValues: editing?.values ?? {
+    defaultValues: savedValues ?? {
       amount: "",
       currency: baseCurrency,
       spentOn: "",
@@ -105,7 +122,7 @@ export function ExpenseForm({
   const { errors, isSubmitting } = formState;
 
   // Today's date depends on the phone's clock, so set it after the page loads.
-  const isNew = !editing;
+  const isNew = !savedValues;
   useEffect(() => {
     if (isNew) setValue("spentOn", format(new Date(), "yyyy-MM-dd"));
   }, [isNew, setValue]);
@@ -124,16 +141,20 @@ export function ExpenseForm({
     setPhoto({ file, preview: URL.createObjectURL(file) });
     setCanPreview(true);
     setPhotoError(undefined);
-    void startUpload(file);
+    if (!offlineRates) startUpload(file).catch(() => undefined);
   }
 
   function startUpload(file: File) {
-    const url = uploadReceipt(file, uploadFolder);
+    const url = prepareReceipt(file).then((receipt) =>
+      uploadReceipt(receipt, uploadFolder),
+    );
     currentUpload.current = { file, url };
     url.catch((error: unknown) => {
       if (currentUpload.current?.url !== url) return;
       // Forget the failed upload so that saving tries again.
       currentUpload.current = undefined;
+      // A new expense is then kept on the phone, which is no error.
+      if (error instanceof ConnectionError && !editing) return;
       setPhotoError(
         error instanceof Error ? error.message : "Could not use this photo.",
       );
@@ -141,8 +162,49 @@ export function ExpenseForm({
     return url;
   }
 
+  /** Saves the new expense on this phone, to be sent later. */
+  async function keep(values: ExpenseValues, uploadedUrl?: string) {
+    if (props.editing) return;
+    const { newId, userId, onKept } = props;
+    let receipt: File | undefined;
+    if (hasReceipt && photo?.file) {
+      try {
+        receipt = await prepareReceipt(photo.file);
+      } catch (error) {
+        setPhotoError(
+          error instanceof Error ? error.message : "Could not use this photo.",
+        );
+        return;
+      }
+    }
+    try {
+      await putUnsent({
+        id: newId,
+        userId,
+        values,
+        photo: receipt
+          ? { bytes: await receipt.arrayBuffer(), type: receipt.type }
+          : null,
+        uploadedUrl,
+        savedAt: Date.now(),
+      });
+    } catch (error) {
+      console.error("Could not save on the phone", error);
+      setError("root", {
+        message:
+          "No internet, and this phone could not save it. Keep the receipt and log it later.",
+      });
+      return;
+    }
+    // Asks the phone not to clear it when space runs low.
+    void navigator.storage?.persist?.();
+    onKept();
+  }
+
   async function save(values: ExpenseValues) {
     if (hasReceipt && !photo) return;
+    if (offlineRates) return keep(values);
+
     let newUrl: string | undefined;
     try {
       setPhotoError(undefined);
@@ -151,15 +213,29 @@ export function ExpenseForm({
           ? currentUpload.current.url
           : startUpload(photo.file));
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof ConnectionError) return keep(values);
       return; // startUpload shows the message.
     }
 
-    let result: ActionError | undefined;
-    if (editing) result = await updateExpense(editing.id, values, newUrl);
-    else result = await createExpense(values, newUrl);
-    if (result?.error) setError("root", { message: result.error });
+    try {
+      const result: ActionError | undefined = props.editing
+        ? await updateExpense(props.editing.id, values, newUrl)
+        : await createExpense(props.newId, values, newUrl);
+      if (result?.error) setError("root", { message: result.error });
+    } catch (error) {
+      // Saving ends with a redirect, which arrives here as well.
+      unstable_rethrow(error);
+      if (!props.editing && !(await isReachable())) return keep(values, newUrl);
+      console.error("Could not save the expense", error);
+      setError("root", {
+        message: "Could not save. Check your connection and try again.",
+      });
+    }
   }
+
+  // Without internet the back link only changes the #, which Link would hide.
+  const BackLink = offlineRates ? "a" : Link;
 
   return (
     <div className="flex flex-1 flex-col bg-sand">
@@ -174,15 +250,19 @@ export function ExpenseForm({
         className="mx-auto flex w-full max-w-md flex-1 flex-col bg-background shadow-soft"
       >
         <header className="sticky top-0 z-10 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center bg-primary px-2 py-2 text-primary-foreground">
-          <Link
-            href={editing ? `/app/expenses/${editing.id}` : "/app"}
+          <BackLink
+            href={
+              props.editing
+                ? `/app/expenses/${props.editing.id}`
+                : props.homeHref
+            }
             aria-label="Back"
             className="flex size-11 items-center justify-center rounded-full hover:bg-primary-foreground/10"
           >
             <ArrowLeft className="size-5" />
-          </Link>
+          </BackLink>
           <h1 className="truncate text-center text-base font-semibold">
-            {editing ? "Edit expense" : "Log expense"}
+            {savedValues ? "Edit expense" : "Log expense"}
           </h1>
         </header>
 
@@ -324,6 +404,7 @@ export function ExpenseForm({
               baseCurrency={baseCurrency}
               date={spentOn}
               locale={locale}
+              offlineRates={offlineRates}
             />
             <FieldError errors={[errors.amount ?? errors.currency]} />
           </Field>

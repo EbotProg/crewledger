@@ -14,8 +14,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useUnsent } from "@/components/unsent-expenses";
+import { clearSnapshot } from "@/lib/phone-store";
 
-type AccountMenuProps = { name: string; role: string; isCaptain: boolean };
+type AccountMenuProps = {
+  userId: string;
+  name: string;
+  role: string;
+  isCaptain: boolean;
+};
 
 function initials(name: string) {
   const words = name.trim().split(/\s+/);
@@ -26,8 +33,20 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export function AccountMenu({ name, role, isCaptain }: AccountMenuProps) {
+export function AccountMenu({
+  userId,
+  name,
+  role,
+  isCaptain,
+}: AccountMenuProps) {
   const [isPending, startTransition] = useTransition();
+  const unsent = useUnsent(userId).length;
+
+  async function onLogOut() {
+    // The next person on this phone must not see this vessel offline.
+    await clearSnapshot().catch(() => undefined);
+    await logOut();
+  }
 
   return (
     <DropdownMenu>
@@ -64,11 +83,17 @@ export function AccountMenu({ name, role, isCaptain }: AccountMenuProps) {
         <DropdownMenuItem
           className="h-11"
           disabled={isPending}
-          onSelect={() => startTransition(() => logOut())}
+          onSelect={() => startTransition(onLogOut)}
         >
           <LogOut aria-hidden="true" />
           Log out
         </DropdownMenuItem>
+        {unsent > 0 && (
+          <p className="px-1.5 pb-1.5 text-xs text-muted-foreground">
+            {unsent} not sent yet. They stay on this phone and are sent the next
+            time you log in here.
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

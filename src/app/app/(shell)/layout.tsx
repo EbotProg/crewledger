@@ -7,9 +7,11 @@ import {
   NotificationBell,
   NotificationsProvider,
 } from "@/components/notifications";
+import { OfflineSync } from "@/components/offline-sync";
 import { requireMember } from "@/lib/auth-guards";
 import { DEPARTMENT_LABELS } from "@/lib/expense-options";
 import { getNotifications } from "@/lib/notifications";
+import { receiptFolder } from "@/lib/receipts";
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const member = await requireMember();
@@ -17,6 +19,10 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
 
   return (
     <NotificationsProvider initial={await getNotifications(member)}>
+      <OfflineSync
+        userId={member.userId}
+        uploadFolder={receiptFolder(member)}
+      />
       <div className="flex-1 bg-sand">
         <header className="sticky top-0 z-20 bg-primary text-primary-foreground">
           <div className="mx-auto grid h-14 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:flex md:h-16">
@@ -31,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             <div className="flex items-center gap-2">
               <NotificationBell />
               <AccountMenu
+                userId={member.userId}
                 name={member.userName}
                 role={
                   isCaptain ? "Captain" : DEPARTMENT_LABELS[member.department]

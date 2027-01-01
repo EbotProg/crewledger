@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ActiveCharterCard } from "@/components/active-charter-card";
 import { ExpenseList } from "@/components/expense-list";
+import { UnsentExpenses } from "@/components/unsent-expenses";
 import { requireMember } from "@/lib/auth-guards";
 import { findCurrentCharter, listChartersWithTotals } from "@/lib/charters";
 import { listMyRecentExpenses } from "@/lib/expenses";
@@ -25,6 +26,11 @@ export default async function DashboardPage() {
   return (
     <>
       <h1 className="sr-only">Dashboard</h1>
+      <UnsentExpenses
+        userId={member.userId}
+        locale={locale}
+        editHref="/app/expenses/new?unsent="
+      />
 
       <div
         className={cn(

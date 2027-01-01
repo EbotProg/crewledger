@@ -53,6 +53,33 @@ export async function getFxRate(
   }
 }
 
+/**
+ * Today's rates into `base`, for estimates without internet. Saving always
+ * looks up the rate of the receipt's date.
+ */
+export async function getLatestRates(
+  base: string,
+): Promise<Record<string, string>> {
+  try {
+    const query = new URLSearchParams({ base });
+    const response = await fetch(apiUrl(`latest?${query}`), {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) throw new Error(`FX API returned ${response.status}`);
+    const { rates } = rateResponse.parse(await response.json());
+    return Object.fromEntries(
+      Object.entries(rates).map(([currency, rate]) => [
+        currency,
+        (1 / rate).toFixed(8),
+      ]),
+    );
+  } catch (error) {
+    console.error("Latest FX rates lookup failed", error);
+    return {};
+  }
+}
+
 /** Currencies for the form: the common ones first, then the rest. */
 export async function getCurrencies(): Promise<string[]> {
   try {

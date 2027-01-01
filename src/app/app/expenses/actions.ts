@@ -138,12 +138,29 @@ async function deleteReceipt(url: string | null) {
   });
 }
 
-/** Needs either an uploaded photo or, in `values`, a reason for having none. */
-export async function createExpense(
+/** Whether the member already saved an expense with this id. */
+async function isSaved(member: Member, id: string) {
+  const mine = and(
+    eq(expense.id, id),
+    eq(expense.vesselId, member.vesselId),
+    eq(expense.createdById, member.userId),
+  );
+  return (await db.$count(expense, mine)) > 0;
+}
+
+/**
+ * Needs either an uploaded photo or, in `values`, a reason for having none.
+ * The phone chooses the id and may send the same expense again when it got no
+ * answer the first time; that is a success, not a second expense.
+ */
+async function insertExpense(
+  member: Member,
+  id: string,
   values: ExpenseValues,
   uploadedUrl?: string,
-): Promise<ActionError> {
-  const member = await requireMember();
+): Promise<ActionError | undefined> {
+  if (!z.uuid().safeParse(id).success) return { error: "Expense not found." };
+  if (await isSaved(member, id)) return;
 
   const prepared = await prepareFields(member, values);
   if (!prepared.fields) return { error: prepared.error };
@@ -154,13 +171,38 @@ export async function createExpense(
     .insert(expense)
     .values({
       ...prepared.fields,
+      id,
       vesselId: member.vesselId,
       createdById: member.userId,
       receiptUrl,
     })
+    .onConflictDoNothing()
     .returning({ id: expense.id });
+  if (!created && !(await isSaved(member, id))) {
+    return { error: "Could not save this expense. Log it again." };
+  }
+}
 
-  redirect(`/app/expenses/${created.id}`);
+/** Saves from the form, then shows the expense. */
+export async function createExpense(
+  id: string,
+  values: ExpenseValues,
+  uploadedUrl?: string,
+): Promise<ActionError> {
+  const member = await requireMember();
+  const failed = await insertExpense(member, id, values, uploadedUrl);
+  if (failed) return failed;
+  redirect(`/app/expenses/${id}`);
+}
+
+/** Saves one that waited on the phone, without leaving the page. */
+export async function sendExpense(
+  id: string,
+  values: ExpenseValues,
+  uploadedUrl?: string,
+): Promise<ActionError | undefined> {
+  const member = await requireMember();
+  return insertExpense(member, id, values, uploadedUrl);
 }
 
 /** Without `newUploadedUrl` the expense keeps its current photo. */

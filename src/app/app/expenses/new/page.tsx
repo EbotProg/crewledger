@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ExpenseForm } from "@/components/expense-form";
+import { NewExpense } from "@/components/new-expense";
 import { requireMember } from "@/lib/auth-guards";
 import { findCurrentCharter, listCharters } from "@/lib/charters";
 import { charterOption, NO_CHARTER } from "@/lib/expense-options";
@@ -10,8 +10,12 @@ import { getLocale } from "@/lib/locale";
 
 export const metadata: Metadata = { title: "Log expense · Crewledger" };
 
-export default async function NewExpensePage() {
+export default async function NewExpensePage({
+  searchParams,
+}: PageProps<"/app/expenses/new">) {
   const member = await requireMember();
+  // Set when correcting an expense that is still waiting on the phone.
+  const { unsent } = await searchParams;
   const [allCharters, currencies, locale] = await Promise.all([
     listCharters(member),
     getCurrencies(),
@@ -21,7 +25,10 @@ export default async function NewExpensePage() {
   const charters = allCharters.filter(({ status }) => status === "active");
 
   return (
-    <ExpenseForm
+    <NewExpense
+      unsentId={typeof unsent === "string" ? unsent : undefined}
+      userId={member.userId}
+      homeHref="/app"
       baseCurrency={member.baseCurrency}
       currencies={currencies}
       charters={charters.map((charter) => charterOption(charter, locale))}

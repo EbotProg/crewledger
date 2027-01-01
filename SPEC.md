@@ -166,6 +166,15 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
   seeing the expense itself (Approvals, Expenses or its own page) marks that one read. The open app checks
   every 2 seconds, or every 30 after 5 minutes without a touch (each check costs about 80 ms of CPU, and Vercel Hobby
   includes 4 CPU hours a month: roughly 100 hours of active use, all users together); news pops up with a short sound.
+- Without internet, on a phone where the app was opened and logged in online before:
+  - `public/sw.js` shows the static page `/offline`: the last downloaded totals of the current charter, the form, and
+    "Waiting to send". The service worker keeps nothing else and runs in production builds only.
+  - A new expense that cannot reach the server is saved on the phone (IndexedDB) with its photo. The open app sends it
+    when the server can be reached again; on iPhone nothing is sent while the app is closed.
+  - The phone chooses the expense's id, so sending it again never makes a second one.
+  - If the server refuses it (e.g. the charter closed), it stays on the phone with the reason, to be corrected or deleted.
+  - Foreign amounts are estimates from the last downloaded rates; the server sets the `spentOn` rate.
+  - Logging out removes the downloaded data. Unsent expenses stay, and are sent when the same person logs in again.
 - FX: if `currency == baseCurrency`, `fxRate = 1`. Otherwise fetch the rate for `spentOn` (or the nearest earlier business day, which the API returns). If the API fails, show an error and do not save.
 - Charter summary (all in base currency):
   - `approved` = sum of `amountBaseMinor` where status = approved
@@ -183,6 +192,7 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 Public:
 - `/` landing page (static): hero, problem, how it works (3 steps), features, CTA to sign up
 - `/login`, `/signup`
+- `/offline` shown by the service worker when there is no internet (§8)
 
 App (signed in):
 - `/onboarding` create vessel (only if the user has no membership)
@@ -250,10 +260,7 @@ NEXT_PUBLIC_APP_URL=
 - Limit repeated login attempts
 - Phone notifications while the app is closed (web push; needs the `web-push` package)
 - Offline mode (being built as M9 to M11), in this order. No phone app needed; ask crews first how often they are really offline.
-  1. **Offline logging.** The app opens without internet once it has been opened and logged in online. Expenses and
-     photos are saved on the phone as "Waiting to send" and sent when it is back online (on iPhone, only while the app
-     is open). The id is made on the phone, so nothing is saved twice. The captain sees the last downloaded charter
-     totals. Foreign amounts are estimates from the last downloaded rates until the server sets the `spentOn` rate.
+  1. **Offline logging.** Built in M9; the rules are in §8.
   2. **Phone-to-phone test.** A small test page sends one photo between two phones with the internet off (WebRTC, paired
      by QR code). Try iPhone and Android in both directions, on a phone hotspot without mobile signal and on the
      yacht's Wi-Fi (guest networks may keep devices apart). Also try whether one scan is enough. Step 3 sends photos
