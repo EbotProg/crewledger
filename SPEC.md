@@ -159,6 +159,8 @@ Currencies offered in the form: EUR, USD, GBP, CHF, plus any 3-letter code the F
 - An expense has either a receipt photo or a reason for having none, never both. The captain sees "No receipt" and the
   reason before deciding.
 - Rejecting requires a reason. Approved expenses are locked (no edit, no delete).
+- The captain can undo an approval or a rejection, from the expense's own page. The expense is pending again, its creator
+  can correct or delete it, and it needs a new decision. Not while its charter is closed: reopen the charter first.
 - Notifications are read from the expenses, not stored: for the captain, expenses logged by others (unread while
   pending); for crew, their own expenses once reviewed. Closing the bell's list marks them all read, and
   seeing the expense itself (Approvals, Expenses or its own page) marks that one read. The open app checks

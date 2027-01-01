@@ -9,6 +9,7 @@ import { NoReceipt } from "@/components/no-receipt";
 import { MarkViewed } from "@/components/notifications";
 import { ReviewButtons } from "@/components/review-buttons";
 import { StatusBadge } from "@/components/status-badge";
+import { UndoReviewButton } from "@/components/undo-review-button";
 import { Button } from "@/components/ui/button";
 import { requireMember } from "@/lib/auth-guards";
 import {
@@ -144,6 +145,20 @@ export default async function ExpensePage({
               <ReviewButtons
                 id={expense.id}
                 amountBaseMinor={expense.amountBaseMinor}
+              />
+            </div>
+          )}
+
+          {expense.status !== "pending" && member.role === "captain" && (
+            <div className="mt-5">
+              <UndoReviewButton
+                id={expense.id}
+                status={expense.status}
+                editor={
+                  expense.createdById === member.userId
+                    ? "you"
+                    : row.createdByName
+                }
               />
             </div>
           )}
